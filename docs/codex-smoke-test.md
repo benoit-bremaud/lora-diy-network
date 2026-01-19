@@ -1,0 +1,3 @@
+- Establish a reliable DIY LoRa network for experimentation and learning.
+- Provide clean, modular firmware architecture with hardware isolated in HAL adapters.
+- Enable reproducible builds and tests to support iterative development.
