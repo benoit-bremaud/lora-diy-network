@@ -77,3 +77,4 @@ The current MVP reference mapping is wired in `firmware/main/main.cpp` and uses:
 1. MISO: GPIO 13
 1. CS/NSS: GPIO 10
 1. RESET: GPIO 33
+1. DIO0: GPIO 14

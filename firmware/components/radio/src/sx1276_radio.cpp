@@ -11,6 +11,9 @@ constexpr std::uint8_t k_reg_op_mode = 0x01U;
 constexpr std::uint8_t k_reg_fr_msb = 0x06U;
 constexpr std::uint8_t k_reg_fr_mid = 0x07U;
 constexpr std::uint8_t k_reg_fr_lsb = 0x08U;
+constexpr std::uint8_t k_reg_fifo_rx_current_addr = 0x10U;
+constexpr std::uint8_t k_reg_irq_flags = 0x12U;
+constexpr std::uint8_t k_reg_rx_nb_bytes = 0x13U;
 constexpr std::uint8_t k_reg_pa_config = 0x09U;
 constexpr std::uint8_t k_reg_fifo_addr_ptr = 0x0DU;
 constexpr std::uint8_t k_reg_fifo_tx_base_addr = 0x0EU;
@@ -28,6 +31,7 @@ constexpr std::uint8_t k_long_range_mode = 0x80U;
 constexpr std::uint8_t k_mode_sleep = 0x00U;
 constexpr std::uint8_t k_mode_standby = 0x01U;
 constexpr std::uint8_t k_mode_tx = 0x03U;
+constexpr std::uint8_t k_mode_rx_continuous = 0x05U;
 
 // Packet engine defaults.
 constexpr std::uint8_t k_fifo_base_addr = 0x00U;
@@ -40,6 +44,12 @@ constexpr std::uint8_t k_agc_auto_on = 0x04U;  // ModemConfig3 AGC bit.
 
 // DIO mapping: DIO0 = 00 (TxDone / RxDone).
 constexpr std::uint8_t k_dio0_default = 0x00U;
+
+// IRQ flags.
+constexpr std::uint8_t k_irq_rx_done = 0x40U;
+constexpr std::uint8_t k_irq_payload_crc_error = 0x20U;
+constexpr std::uint8_t k_irq_tx_done = 0x08U;
+constexpr std::uint8_t k_irq_clear_all = 0xFFU;
 
 // Frequency synthesis constants.
 constexpr std::uint32_t k_f_xosc_hz = 32'000'000U;
@@ -73,8 +83,11 @@ std::uint32_t compute_frf(std::uint32_t frequency_hz) {
 }  // namespace
 
 Sx1276Radio::Sx1276Radio(hal::ISpiBus& spi_bus, hal::IGpioPin& reset_pin,
-                         hal::IClock& clock)
-    : spi_bus_(spi_bus), reset_pin_(reset_pin), clock_(clock) {}
+                         hal::IGpioInterruptPin& dio0_pin, hal::IClock& clock)
+    : spi_bus_(spi_bus),
+      reset_pin_(reset_pin),
+      dio0_pin_(dio0_pin),
+      clock_(clock) {}
 
 bool Sx1276Radio::configure(const core::lora::RadioParameters& parameters) {
   // Hardware reset with explicit delays to avoid relying on implicit timing.
@@ -124,6 +137,24 @@ bool Sx1276Radio::configure(const core::lora::RadioParameters& parameters) {
     return false;
   }
 
+  dio0_registered_ =
+      dio0_pin_.register_rising_edge_isr(&Sx1276Radio::dio0_isr_trampoline,
+                                         this);
+  if (!dio0_registered_) {
+    configured_ = false;
+    return false;
+  }
+
+  if (!write_register(k_reg_irq_flags, k_irq_clear_all)) {
+    configured_ = false;
+    return false;
+  }
+
+  if (!set_mode_rx_continuous()) {
+    configured_ = false;
+    return false;
+  }
+
   last_parameters_ = parameters;
   configured_ = true;
   (void)version;  // Reserved for future sanity checks.
@@ -135,7 +166,13 @@ bool Sx1276Radio::send(const std::vector<std::uint8_t>& bytes) {
     return false;
   }
 
+  dio0_rising_edge_.store(false, std::memory_order_relaxed);
+
   if (!set_mode_standby()) {
+    return false;
+  }
+
+  if (!write_register(k_reg_irq_flags, k_irq_clear_all)) {
     return false;
   }
 
@@ -156,14 +193,82 @@ bool Sx1276Radio::send(const std::vector<std::uint8_t>& bytes) {
     return false;
   }
 
+  // Poll for TX done with a bounded wait to keep the MVP deterministic.
+  constexpr std::uint32_t k_max_wait_ms = 500U;
+  constexpr std::uint32_t k_step_ms = 5U;
+  std::uint32_t waited_ms = 0U;
+  while (waited_ms < k_max_wait_ms) {
+    std::uint8_t irq_flags = 0U;
+    if (!read_irq_flags(irq_flags)) {
+      return false;
+    }
+    if ((irq_flags & k_irq_tx_done) != 0U) {
+      // Clear TX done and exit early.
+      write_register(k_reg_irq_flags, k_irq_tx_done);
+      break;
+    }
+    clock_.delay_ms(k_step_ms);
+    waited_ms += k_step_ms;
+  }
+
+  // Always return to RX continuous after TX in the MVP shell.
+  set_mode_rx_continuous();
+
   last_sent_ = bytes;
   return true;
 }
 
 bool Sx1276Radio::receive(std::vector<std::uint8_t>& out_bytes) {
-  (void)out_bytes;
-  // No RX path yet in the MVP shell.
-  return false;
+  out_bytes.clear();
+  if (!configured_) {
+    return false;
+  }
+
+  const bool saw_rising_edge =
+      dio0_rising_edge_.exchange(false, std::memory_order_relaxed);
+  if (!saw_rising_edge) {
+    return false;
+  }
+
+  std::uint8_t irq_flags = 0U;
+  if (!read_irq_flags(irq_flags)) {
+    return false;
+  }
+
+  const bool rx_done = (irq_flags & k_irq_rx_done) != 0U;
+  const bool crc_error = (irq_flags & k_irq_payload_crc_error) != 0U;
+
+  if (!rx_done || crc_error) {
+    write_register(k_reg_irq_flags, irq_flags);
+    set_mode_rx_continuous();
+    return false;
+  }
+
+  std::uint8_t current_addr = 0U;
+  if (!read_register(k_reg_fifo_rx_current_addr, current_addr)) {
+    return false;
+  }
+  if (!write_register(k_reg_fifo_addr_ptr, current_addr)) {
+    return false;
+  }
+
+  std::uint8_t rx_nb_bytes = 0U;
+  if (!read_register(k_reg_rx_nb_bytes, rx_nb_bytes)) {
+    return false;
+  }
+  if (rx_nb_bytes == 0U) {
+    write_register(k_reg_irq_flags, irq_flags);
+    set_mode_rx_continuous();
+    return false;
+  }
+
+  if (!read_fifo(rx_nb_bytes, out_bytes)) {
+    return false;
+  }
+
+  write_register(k_reg_irq_flags, irq_flags);
+  set_mode_rx_continuous();
+  return !out_bytes.empty();
 }
 
 const core::lora::RadioParameters& Sx1276Radio::last_parameters() const {
@@ -238,6 +343,10 @@ bool Sx1276Radio::set_mode_tx() {
   return write_register(k_reg_op_mode, k_long_range_mode | k_mode_tx);
 }
 
+bool Sx1276Radio::set_mode_rx_continuous() {
+  return write_register(k_reg_op_mode, k_long_range_mode | k_mode_rx_continuous);
+}
+
 bool Sx1276Radio::write_fifo(const std::vector<std::uint8_t>& bytes) {
   for (const std::uint8_t value : bytes) {
     if (!write_register(k_reg_fifo, value)) {
@@ -245,6 +354,35 @@ bool Sx1276Radio::write_fifo(const std::vector<std::uint8_t>& bytes) {
     }
   }
   return true;
+}
+
+bool Sx1276Radio::read_fifo(std::uint8_t length,
+                            std::vector<std::uint8_t>& out_bytes) {
+  out_bytes.clear();
+  out_bytes.reserve(length);
+  for (std::uint8_t i = 0U; i < length; ++i) {
+    std::uint8_t value = 0U;
+    if (!read_register(k_reg_fifo, value)) {
+      return false;
+    }
+    out_bytes.push_back(value);
+  }
+  return true;
+}
+
+bool Sx1276Radio::read_irq_flags(std::uint8_t& out_flags) {
+  return read_register(k_reg_irq_flags, out_flags);
+}
+
+void Sx1276Radio::on_dio0_rising_edge() {
+  dio0_rising_edge_.store(true, std::memory_order_relaxed);
+}
+
+void Sx1276Radio::dio0_isr_trampoline(void* context) {
+  auto* self = static_cast<Sx1276Radio*>(context);
+  if (self != nullptr) {
+    self->on_dio0_rising_edge();
+  }
 }
 
 bool Sx1276Radio::write_register(std::uint8_t address, std::uint8_t value) {

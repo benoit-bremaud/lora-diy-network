@@ -5,6 +5,7 @@
 #include "core/lora/radio_parameters.hpp"
 #include "hal/esp_clock.hpp"
 #include "hal/esp_logger.hpp"
+#include "hal/esp_gpio_interrupt_pin.hpp"
 #include "hal/esp_gpio_pin.hpp"
 #include "hal/esp_spi_bus.hpp"
 #include "radio/sx1276_radio.hpp"
@@ -19,6 +20,7 @@ extern "C" void app_main(void) {
   constexpr int k_miso_pin = 13;
   constexpr int k_cs_pin = 10;
   constexpr gpio_num_t k_reset_pin = GPIO_NUM_33;
+  constexpr gpio_num_t k_dio0_pin = GPIO_NUM_14;
 
   const hal::EspSpiBusConfig spi_config{
       SPI2_HOST,
@@ -39,7 +41,9 @@ extern "C" void app_main(void) {
   }
 
   hal::EspGpioPin reset_pin({k_reset_pin, true});
-  radio::Sx1276Radio radio(spi_bus, reset_pin, clock);
+  hal::EspGpioInterruptPin dio0_pin(
+      {k_dio0_pin, GPIO_PULLUP_DISABLE});
+  radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
   core::app::LoRaP2PService service(radio, logger);
 
   logger.info("MAIN", "LoRa MVP boot (EU868 default profile, SX1276 shell)");
@@ -56,5 +60,5 @@ extern "C" void app_main(void) {
     return;
   }
 
-  logger.warn("MAIN", "SX1276 RX path not implemented yet in MVP shell");
+  logger.warn("MAIN", "SX1276 RX path requires DIO0 IRQ events on hardware");
 }
