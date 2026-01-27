@@ -89,7 +89,7 @@ firmware/
       include/
       src/
       tests/              # Host-side tests (preferred for core)
-    hal/                  # ESP-IDF adapters (SPI, GPIO, timers, logging)
+    platform/             # ESP-IDF adapters (SPI, GPIO, timers, logging)
       include/
       src/
     radio/                # Concrete radio drivers (e.g., SX1276)
@@ -106,7 +106,7 @@ firmware/
 
 Notes:
 - `core/` is the most protected layer. No ESP-IDF headers are allowed there.
-- `hal/` and `radio/` are infrastructure details and may include ESP-IDF.
+- `platform/` and `radio/` are infrastructure details and may include ESP-IDF.
 
 ## 8. MVP Requirements and Acceptance Criteria
 

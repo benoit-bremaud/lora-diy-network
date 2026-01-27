@@ -138,7 +138,7 @@ The target shape is:
 ```text
 firmware/components/
   core/     # Pure C++ domain + application logic
-  hal/      # ESP-IDF adapters (SPI/GPIO/timers/logging)
+  platform/ # ESP-IDF adapters (SPI/GPIO/timers/logging)
   radio/    # Concrete radio driver(s)
   lora/     # LoRa orchestration for the MVP
 firmware/main/  # Composition root
