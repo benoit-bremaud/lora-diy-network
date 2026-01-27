@@ -8,6 +8,14 @@ choice LORA_PROFILE
 
 config LORA_PROFILE_SX1276_DEFAULT
     bool "SX1276 default wiring (EU868)"
+    help
+        Uses the MVP baseline (SF7/125k, 868.1 MHz, public sync word).
+
+config LORA_PROFILE_LORAWAN_EU868
+    bool "LoRaWAN (EU868) baseline"
+    help
+        Uses LoRaWAN-friendly defaults (SF12/125k, 868.1 MHz, public sync word).
+        Still a single-frequency P2P MVP; no LoRaWAN stack yet.
 
 config LORA_PROFILE_CUSTOM
     bool "Custom (edit values below)"
@@ -56,6 +64,8 @@ config LORA_SYNC_WORD
     default 0x34
     help
         0x34 is the common public LoRa sync word.
+
+endif
 
 menu "LoRa Wiring (Pins)"
 
@@ -217,7 +227,5 @@ config LORA_SPI_DMA_DISABLED
 endchoice
 
 endmenu
-
-endif
 
 endmenu
