@@ -135,4 +135,21 @@ FrameDecodeResult decode_frame(const std::vector<std::uint8_t>& bytes) {
   return make_result(FrameDecodeStatus::Ok, version, type, std::move(payload));
 }
 
+const char* frame_decode_status_to_string(FrameDecodeStatus status) {
+  switch (status) {
+    case FrameDecodeStatus::Ok:
+      return "Ok";
+    case FrameDecodeStatus::TooShort:
+      return "TooShort";
+    case FrameDecodeStatus::UnsupportedVersion:
+      return "UnsupportedVersion";
+    case FrameDecodeStatus::LengthMismatch:
+      return "LengthMismatch";
+    case FrameDecodeStatus::CrcMismatch:
+      return "CrcMismatch";
+    default:
+      return "Unknown";
+  }
+}
+
 }  // namespace core::lora

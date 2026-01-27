@@ -54,7 +54,10 @@ core::lora::FrameDecodeResult LoRaP2PService::receive_once() {
 
   const auto result = core::lora::decode_frame(bytes);
   if (result.status != core::lora::FrameDecodeStatus::Ok) {
-    logger_.warn("P2P", "Received frame failed to decode cleanly");
+    const std::string line =
+        std::string("Decode status=") +
+        core::lora::frame_decode_status_to_string(result.status);
+    logger_.warn("P2P", line.c_str());
   }
   return result;
 }

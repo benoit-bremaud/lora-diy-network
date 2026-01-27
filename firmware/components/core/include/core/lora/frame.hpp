@@ -43,5 +43,7 @@ FrameDecodeResult decode_frame(const std::vector<std::uint8_t>& bytes);
 // Exposes the CRC used by the framing layer for test visibility.
 std::uint16_t crc16_ccitt(const std::vector<std::uint8_t>& bytes);
 
-}  // namespace core::lora
+// Converts a decode status to a stable string for logging.
+const char* frame_decode_status_to_string(FrameDecodeStatus status);
 
+}  // namespace core::lora

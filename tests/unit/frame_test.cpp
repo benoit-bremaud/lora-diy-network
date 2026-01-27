@@ -73,6 +73,13 @@ void test_radio_parameters_log_line() {
   assert(line.find("cr=4/5") != std::string::npos);
 }
 
+void test_decode_status_strings() {
+  assert(std::string(core::lora::frame_decode_status_to_string(
+             core::lora::FrameDecodeStatus::Ok)) == "Ok");
+  assert(std::string(core::lora::frame_decode_status_to_string(
+             core::lora::FrameDecodeStatus::CrcMismatch)) == "CrcMismatch");
+}
+
 class NullLogger final : public core::ports::ILogger {
  public:
   void info(const char*, const char*) override {}
@@ -195,6 +202,7 @@ int main() {
   test_eu868_defaults();
   test_frame_roundtrip_and_crc();
   test_radio_parameters_log_line();
+  test_decode_status_strings();
   test_p2p_service_use_case();
   test_tracing_radio_decorator();
   run_sx1276_radio_tests();
