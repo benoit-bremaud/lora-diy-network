@@ -1,0 +1,45 @@
+menu "LoRa MVP Configuration (Composition Root)"
+
+config LORA_FREQUENCY_HZ
+    int "LoRa frequency in Hz"
+    default 868100000
+    range 863000000 870000000
+    help
+        MVP default targets EU868. Keep values compliant with your region.
+
+config LORA_BANDWIDTH_HZ
+    int "LoRa bandwidth in Hz"
+    default 125000
+    range 7800 500000
+    help
+        Typical LoRa bandwidths include 125000, 250000, and 500000 Hz.
+
+config LORA_SPREADING_FACTOR
+    int "LoRa spreading factor (SF)"
+    default 7
+    range 5 12
+    help
+        Valid spreading factors depend on the radio and regulatory limits.
+
+config LORA_CODING_RATE_DENOMINATOR
+    int "LoRa coding rate denominator (CR = 4/x)"
+    default 5
+    range 5 8
+    help
+        CR = 4/5 is the common MVP default.
+
+config LORA_TX_POWER_DBM
+    int "LoRa TX power in dBm"
+    default 14
+    range 2 20
+    help
+        Keep TX power within hardware and regulatory limits.
+
+config LORA_SYNC_WORD
+    hex "LoRa sync word (hex)"
+    default 0x34
+    help
+        0x34 is the common public LoRa sync word.
+
+endmenu
+

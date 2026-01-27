@@ -1,16 +1,20 @@
 #include "radio_config.hpp"
 
+#include <cstdint>
+
+#include "sdkconfig.h"
+
 core::lora::RadioParameters mvp_radio_parameters_config() {
-  // EU868 reference profile for MVP bring-up. Keeping it here ensures the core
-  // does not own regional defaults.
+  // Radio defaults are owned by the composition root and exposed via sdkconfig.
+  // This keeps regional choices out of the core while remaining easy to
+  // override with `idf.py menuconfig`.
   return core::lora::RadioParameters{
       core::lora::Region::EU868,
-      868100000U,
-      125000U,
-      7U,
-      5U,  // 4/5
-      14,
-      0x34U,
+      static_cast<std::uint32_t>(CONFIG_LORA_FREQUENCY_HZ),
+      static_cast<std::uint32_t>(CONFIG_LORA_BANDWIDTH_HZ),
+      static_cast<std::uint8_t>(CONFIG_LORA_SPREADING_FACTOR),
+      static_cast<std::uint8_t>(CONFIG_LORA_CODING_RATE_DENOMINATOR),
+      static_cast<std::int8_t>(CONFIG_LORA_TX_POWER_DBM),
+      static_cast<std::uint8_t>(CONFIG_LORA_SYNC_WORD),
   };
 }
-

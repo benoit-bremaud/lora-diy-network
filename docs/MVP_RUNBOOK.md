@@ -28,6 +28,22 @@ idf.py build
 If `idf.py` is not found, your ESP-IDF environment is not exported in the
 current shell session.
 
+## 2.1 Optional Configuration (menuconfig)
+
+Radio parameters for the MVP are configurable via ESP-IDF config:
+
+```bash
+cd firmware
+idf.py menuconfig
+```
+
+Then go to:
+
+1. `LoRa MVP Configuration (Composition Root)`
+
+This configuration is defined in `firmware/main/Kconfig.projbuild` and applied
+in `firmware/main/radio_config.cpp`.
+
 ## 3. Host-Side Tests (Core Logic)
 
 From the repository root:
@@ -36,7 +52,7 @@ From the repository root:
 ./tools/run-host-tests.sh
 ```
 
-This validates the MVP core framing and EU868 defaults without requiring
+This validates MVP core framing and radio-parameter formatting without requiring
 hardware.
 
 ## 4. Flash and Monitor (Typical ESP-IDF Flow)
@@ -69,7 +85,8 @@ Pin mappings and board-specific wiring must be:
 Until the driver is introduced, treat wiring as a documented assumption rather
 than an implicit rule.
 
-The current MVP reference mapping is wired in `firmware/main/main.cpp` and uses:
+The current MVP reference mapping is centralized in `firmware/main/platform_config.cpp`
+and uses:
 
 1. SPI host: SPI2
 1. MOSI: GPIO 11
