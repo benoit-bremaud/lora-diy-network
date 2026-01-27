@@ -220,8 +220,8 @@ extern "C" void app_main(void) {
       std::string("BUILD=") + LORA_BUILD_GIT_SHA + " " + LORA_BUILD_TIME;
   logger.info("CFG", build_line.c_str());
   const std::string summary_line =
-      std::string("SUMMARY=") + profile_line + " | " + radio_config_line +
-      " | " + spi_config_line + " | " + gpio_config_line;
+      std::string("SUMMARY=") + build_line + " | " + profile_line + " | " +
+      radio_config_line + " | " + spi_config_line + " | " + gpio_config_line;
   logger.info("CFG", summary_line.c_str());
   if (!service.initialize(parameters)) {
     logger.error("MAIN", "MVP initialization failed");
