@@ -41,5 +41,81 @@ config LORA_SYNC_WORD
     help
         0x34 is the common public LoRa sync word.
 
+menu "LoRa Wiring (Pins)"
+
+choice LORA_SPI_HOST
+    prompt "SPI host"
+    default LORA_SPI_HOST_SPI2
+    help
+        SPI2_HOST is the usual choice on ESP32-S3 for external peripherals.
+
+config LORA_SPI_HOST_SPI2
+    bool "SPI2_HOST"
+
+config LORA_SPI_HOST_SPI3
+    bool "SPI3_HOST"
+
+endchoice
+
+config LORA_SPI_MOSI_PIN
+    int "SPI MOSI GPIO"
+    default 11
+    range 0 48
+    help
+        GPIO used for SPI MOSI to the SX1276 module.
+
+config LORA_SPI_MISO_PIN
+    int "SPI MISO GPIO"
+    default 13
+    range 0 48
+    help
+        GPIO used for SPI MISO from the SX1276 module.
+
+config LORA_SPI_SCLK_PIN
+    int "SPI SCLK GPIO"
+    default 12
+    range 0 48
+    help
+        GPIO used for SPI clock to the SX1276 module.
+
+config LORA_SPI_CS_PIN
+    int "SPI CS/NSS GPIO"
+    default 10
+    range 0 48
+    help
+        GPIO used for SPI chip select (NSS) to the SX1276 module.
+
+config LORA_RESET_PIN
+    int "SX1276 RESET GPIO"
+    default 33
+    range 0 48
+    help
+        GPIO used for the SX1276 RESET pin.
+
+config LORA_DIO0_PIN
+    int "SX1276 DIO0 GPIO"
+    default 14
+    range 0 48
+    help
+        GPIO used for the SX1276 DIO0 interrupt pin.
+
+choice LORA_DIO0_PULL_MODE
+    prompt "DIO0 pull mode"
+    default LORA_DIO0_PULL_FLOATING
+    help
+        Most SX1276 modules drive DIO0 actively, so floating is typical.
+
+config LORA_DIO0_PULL_FLOATING
+    bool "Floating"
+
+config LORA_DIO0_PULL_UP
+    bool "Pull-up"
+
+config LORA_DIO0_PULL_DOWN
+    bool "Pull-down"
+
+endchoice
+
 endmenu
 
+endmenu

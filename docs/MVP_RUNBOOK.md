@@ -42,7 +42,14 @@ Then go to:
 1. `LoRa MVP Configuration (Composition Root)`
 
 This configuration is defined in `firmware/main/Kconfig.projbuild` and applied
-in `firmware/main/radio_config.cpp`.
+in `firmware/main/radio_config.cpp` and `firmware/main/platform_config.cpp`.
+
+If you pull new config options and see missing `CONFIG_LORA_*` symbols during
+build, run:
+
+```bash
+idf.py reconfigure
+```
 
 ## 3. Host-Side Tests (Core Logic)
 
