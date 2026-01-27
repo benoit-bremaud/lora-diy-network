@@ -109,6 +109,7 @@ class CapturingLogger final : public core::ports::ILogger {
 class CapturingRadio final : public core::ports::IRadio {
  public:
   bool configured = false;
+  bool send_result = true;
   core::lora::RadioParameters last_parameters{
       core::lora::Region::EU868, 0U, 0U, 0U, 0U, 0, 0U};
   std::vector<std::uint8_t> last_sent;
@@ -122,7 +123,7 @@ class CapturingRadio final : public core::ports::IRadio {
 
   bool send(const std::vector<std::uint8_t>& bytes) override {
     last_sent = bytes;
-    return true;
+    return send_result;
   }
 
   bool receive(std::vector<std::uint8_t>& out_bytes) override {
@@ -196,6 +197,54 @@ void test_tracing_radio_decorator() {
   assert(saw_rx);
 }
 
+void test_p2p_stats_counters() {
+  CapturingRadio radio;
+  NullLogger logger;
+  core::app::LoRaP2PService service(radio, logger);
+
+  const auto params = eu868_test_radio_parameters();
+  assert(service.initialize(params));
+
+  auto stats = service.stats();
+  assert(stats.tx_ok == 0U);
+  assert(stats.tx_fail == 0U);
+  assert(stats.rx_ok == 0U);
+  assert(stats.rx_fail == 0U);
+
+  assert(service.send_ping({0xAAU}));
+  stats = service.stats();
+  assert(stats.tx_ok == 1U);
+  assert(stats.tx_fail == 0U);
+
+  radio.send_result = false;
+  assert(!service.send_ping({0xBBU}));
+  stats = service.stats();
+  assert(stats.tx_ok == 1U);
+  assert(stats.tx_fail == 1U);
+
+  radio.send_result = true;
+  const core::lora::Frame frame{
+      0U,
+      core::lora::FrameType::Data,
+      std::vector<std::uint8_t>{0x10U, 0x20U},
+  };
+  radio.next_receive = core::lora::encode_frame(frame);
+  const auto ok_receive = service.receive_once();
+  assert(ok_receive.status == core::lora::FrameDecodeStatus::Ok);
+  stats = service.stats();
+  assert(stats.rx_ok == 1U);
+  assert(stats.rx_fail == 0U);
+
+  auto corrupted = core::lora::encode_frame(frame);
+  corrupted.back() ^= 0xFFU;
+  radio.next_receive = corrupted;
+  const auto bad_receive = service.receive_once();
+  assert(bad_receive.status == core::lora::FrameDecodeStatus::CrcMismatch);
+  stats = service.stats();
+  assert(stats.rx_ok == 1U);
+  assert(stats.rx_fail == 1U);
+}
+
 }  // namespace
 
 int main() {
@@ -204,6 +253,7 @@ int main() {
   test_radio_parameters_log_line();
   test_decode_status_strings();
   test_p2p_service_use_case();
+  test_p2p_stats_counters();
   test_tracing_radio_decorator();
   run_sx1276_radio_tests();
 

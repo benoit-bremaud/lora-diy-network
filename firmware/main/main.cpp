@@ -147,6 +147,32 @@ std::string format_radio_diag(const radio::Sx1276Diagnostics& diag) {
   return std::string(buffer.data(), length);
 }
 
+std::string format_stats_line(const core::app::P2PStats& stats) {
+  std::array<char, 128> buffer{};
+  const int written = std::snprintf(
+      buffer.data(),
+      buffer.size(),
+      "stats=tx_ok=%lu tx_fail=%lu rx_ok=%lu rx_fail=%lu",
+      static_cast<unsigned long>(stats.tx_ok),
+      static_cast<unsigned long>(stats.tx_fail),
+      static_cast<unsigned long>(stats.rx_ok),
+      static_cast<unsigned long>(stats.rx_fail));
+  if (written <= 0) {
+    return "stats=<format_error>";
+  }
+  const std::size_t length =
+      static_cast<std::size_t>(written) < buffer.size()
+          ? static_cast<std::size_t>(written)
+          : buffer.size() - 1U;
+  return std::string(buffer.data(), length);
+}
+
+bool stats_equal(const core::app::P2PStats& left,
+                 const core::app::P2PStats& right) {
+  return left.tx_ok == right.tx_ok && left.tx_fail == right.tx_fail &&
+         left.rx_ok == right.rx_ok && left.rx_fail == right.rx_fail;
+}
+
 std::string format_gpio_config(const PlatformPinsConfig& pins) {
   std::array<char, 192> buffer{};
   const int written = std::snprintf(
@@ -277,6 +303,8 @@ extern "C" void app_main(void) {
   const std::string radio_config_line =
       core::lora::radio_parameters_to_string(parameters);
   logger.info("CFG", radio_config_line.c_str());
+  const std::string stats_line = format_stats_line(service.stats());
+  logger.info("CFG", stats_line.c_str());
   const std::string build_line =
       std::string("BUILD=") + LORA_BUILD_GIT_SHA + " " + LORA_BUILD_TIME;
   const std::string idf_line = std::string("IDF=") + IDF_VER;
@@ -284,8 +312,8 @@ extern "C" void app_main(void) {
   logger.info("CFG", idf_line.c_str());
   const std::string summary_line =
       std::string("SUMMARY=") + build_line + " | " + profile_line + " | " +
-      trace_line + " | " + radio_config_line + " | " + spi_config_line + " | " +
-      gpio_config_line;
+      trace_line + " | " + stats_line + " | " + radio_config_line + " | " +
+      spi_config_line + " | " + gpio_config_line;
   logger.info("CFG", summary_line.c_str());
   if (!service.initialize(parameters)) {
     logger.error("MAIN", "MVP initialization failed");
@@ -310,6 +338,7 @@ extern "C" void app_main(void) {
 
   std::uint32_t elapsed_since_tx_ms = 0U;
   std::uint32_t tx_counter = 1U;  // We already sent one frame above.
+  core::app::P2PStats last_stats = service.stats();
 
   while (true) {
     const auto receive_result = service.receive_once();
@@ -332,6 +361,13 @@ extern "C" void app_main(void) {
       } else {
         logger.warn("TX", "Periodic ping send failed");
       }
+    }
+
+    const auto stats = service.stats();
+    if (!stats_equal(stats, last_stats)) {
+      const std::string updated_stats = format_stats_line(stats);
+      logger.info("STATS", updated_stats.c_str());
+      last_stats = stats;
     }
 
     clock.delay_ms(k_loop_step_ms);

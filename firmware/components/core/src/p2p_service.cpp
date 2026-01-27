@@ -35,14 +35,19 @@ bool LoRaP2PService::send_ping(const std::vector<std::uint8_t>& payload) {
   const auto encoded = core::lora::encode_frame(frame);
   if (encoded.empty()) {
     logger_.error("P2P", "Failed to encode frame");
+    stats_.tx_fail += 1U;
     return false;
   }
 
   const bool ok = radio_.send(encoded);
   if (!ok) {
     logger_.error("P2P", "Radio send failed");
+    stats_.tx_fail += 1U;
+    return false;
   }
-  return ok;
+
+  stats_.tx_ok += 1U;
+  return true;
 }
 
 core::lora::FrameDecodeResult LoRaP2PService::receive_once() {
@@ -58,8 +63,13 @@ core::lora::FrameDecodeResult LoRaP2PService::receive_once() {
         std::string("Decode status=") +
         core::lora::frame_decode_status_to_string(result.status);
     logger_.warn("P2P", line.c_str());
+    stats_.rx_fail += 1U;
+  } else {
+    stats_.rx_ok += 1U;
   }
   return result;
 }
+
+P2PStats LoRaP2PService::stats() const { return stats_; }
 
 }  // namespace core::app
