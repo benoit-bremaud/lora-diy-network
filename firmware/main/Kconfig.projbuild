@@ -1,5 +1,21 @@
 menu "LoRa MVP Configuration (Composition Root)"
 
+choice LORA_PROFILE
+    prompt "LoRa profile"
+    default LORA_PROFILE_SX1276_DEFAULT
+    help
+        Select a known-good profile, or switch to Custom to edit all values.
+
+config LORA_PROFILE_SX1276_DEFAULT
+    bool "SX1276 default wiring (EU868)"
+
+config LORA_PROFILE_CUSTOM
+    bool "Custom (edit values below)"
+
+endchoice
+
+if LORA_PROFILE_CUSTOM
+
 config LORA_FREQUENCY_HZ
     int "LoRa frequency in Hz"
     default 868100000
@@ -201,5 +217,7 @@ config LORA_SPI_DMA_DISABLED
 endchoice
 
 endmenu
+
+endif
 
 endmenu
