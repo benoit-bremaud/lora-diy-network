@@ -209,9 +209,9 @@ extern "C" void app_main(void) {
   const std::string radio_config_line =
       core::lora::radio_parameters_to_string(parameters);
   logger.info("CFG", radio_config_line.c_str());
-  const std::string summary_line = profile_line + " | " + radio_config_line +
-                                   " | " + spi_config_line + " | " +
-                                   gpio_config_line;
+  const std::string summary_line =
+      std::string("SUMMARY=") + profile_line + " | " + radio_config_line +
+      " | " + spi_config_line + " | " + gpio_config_line;
   logger.info("CFG", summary_line.c_str());
   if (!service.initialize(parameters)) {
     logger.error("MAIN", "MVP initialization failed");
