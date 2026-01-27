@@ -84,6 +84,21 @@ const char* interrupt_type_to_string(gpio_int_type_t type) {
   }
 }
 
+const char* op_mode_bits_to_string(std::uint8_t op_mode) {
+  switch (op_mode & 0x07U) {
+    case 0x00U:
+      return "sleep";
+    case 0x01U:
+      return "standby";
+    case 0x03U:
+      return "tx";
+    case 0x05U:
+      return "rx_continuous";
+    default:
+      return "unknown";
+  }
+}
+
 std::string format_spi_config(const PlatformPinsConfig& pins) {
   std::array<char, 192> buffer{};
   const int written = std::snprintf(
@@ -101,6 +116,29 @@ std::string format_spi_config(const PlatformPinsConfig& pins) {
       pins.spi_max_transfer_sz);
   if (written <= 0) {
     return "SPI config=<format_error>";
+  }
+  const std::size_t length =
+      static_cast<std::size_t>(written) < buffer.size()
+          ? static_cast<std::size_t>(written)
+          : buffer.size() - 1U;
+  return std::string(buffer.data(), length);
+}
+
+std::string format_radio_diag(const radio::Sx1276Diagnostics& diag) {
+  std::array<char, 128> buffer{};
+  const char* lora_mode = (diag.op_mode & 0x80U) != 0U ? "lora" : "fsk";
+  const char* op_mode = op_mode_bits_to_string(diag.op_mode);
+  const int written = std::snprintf(
+      buffer.data(),
+      buffer.size(),
+      "diag version=0x%02X op_mode=0x%02X (%s %s) irq=0x%02X",
+      static_cast<unsigned int>(diag.version),
+      static_cast<unsigned int>(diag.op_mode),
+      lora_mode,
+      op_mode,
+      static_cast<unsigned int>(diag.irq_flags));
+  if (written <= 0) {
+    return "diag=<format_error>";
   }
   const std::size_t length =
       static_cast<std::size_t>(written) < buffer.size()
@@ -252,6 +290,14 @@ extern "C" void app_main(void) {
   if (!service.initialize(parameters)) {
     logger.error("MAIN", "MVP initialization failed");
     return;
+  }
+
+  radio::Sx1276Diagnostics diagnostics{};
+  if (radio.read_diagnostics(diagnostics)) {
+    const std::string diag_line = format_radio_diag(diagnostics);
+    logger.info("CFG", diag_line.c_str());
+  } else {
+    logger.warn("CFG", "radio diagnostics unavailable");
   }
 
   logger.info("MAIN", "Sending MVP ping via SX1276 shell");

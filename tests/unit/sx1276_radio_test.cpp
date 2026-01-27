@@ -224,6 +224,24 @@ void test_sx1276_receive_crc_error() {
   assert(out_bytes.empty());
 }
 
+void test_sx1276_diagnostics_snapshot() {
+  SimulatedSx1276SpiBus spi_bus;
+  hal::GpioPinStub reset_pin;
+  hal::GpioInterruptPinStub dio0_pin;
+  hal::ClockStub clock;
+  radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
+
+  const auto params = eu868_test_radio_parameters();
+  assert(radio.configure(params));
+
+  radio::Sx1276Diagnostics diag{};
+  const bool ok = radio.read_diagnostics(diag);
+  assert(ok);
+  assert(diag.version == 0x12U);
+  assert((diag.op_mode & 0x80U) != 0U);
+  assert((diag.op_mode & 0x07U) == 0x05U);
+}
+
 void test_sx1276_send_timeout_without_tx_done() {
   SimulatedSx1276SpiBus spi_bus;
   hal::GpioPinStub reset_pin;
@@ -245,5 +263,6 @@ void run_sx1276_radio_tests() {
   test_sx1276_receive_path();
   test_sx1276_receive_without_irq_event();
   test_sx1276_receive_crc_error();
+  test_sx1276_diagnostics_snapshot();
   test_sx1276_send_timeout_without_tx_done();
 }

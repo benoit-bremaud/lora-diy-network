@@ -13,6 +13,12 @@
 
 namespace radio {
 
+struct Sx1276Diagnostics {
+  std::uint8_t version = 0U;
+  std::uint8_t op_mode = 0U;
+  std::uint8_t irq_flags = 0U;
+};
+
 // SX1276 adapter that implements the core radio port.
 // This is a compile-safe MVP shell that will be enriched step by step.
 class Sx1276Radio final : public core::ports::IRadio {
@@ -23,6 +29,7 @@ class Sx1276Radio final : public core::ports::IRadio {
   bool configure(const core::lora::RadioParameters& parameters) override;
   bool send(const std::vector<std::uint8_t>& bytes) override;
   bool receive(std::vector<std::uint8_t>& out_bytes) override;
+  bool read_diagnostics(Sx1276Diagnostics& out_diagnostics);
 
   const core::lora::RadioParameters& last_parameters() const;
 

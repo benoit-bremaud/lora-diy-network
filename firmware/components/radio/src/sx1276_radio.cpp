@@ -276,6 +276,25 @@ bool Sx1276Radio::receive(std::vector<std::uint8_t>& out_bytes) {
   return !out_bytes.empty();
 }
 
+bool Sx1276Radio::read_diagnostics(Sx1276Diagnostics& out_diagnostics) {
+  std::uint8_t version = 0U;
+  std::uint8_t op_mode = 0U;
+  std::uint8_t irq_flags = 0U;
+  if (!read_register(k_reg_version, version)) {
+    return false;
+  }
+  if (!read_register(k_reg_op_mode, op_mode)) {
+    return false;
+  }
+  if (!read_register(k_reg_irq_flags, irq_flags)) {
+    return false;
+  }
+  out_diagnostics.version = version;
+  out_diagnostics.op_mode = op_mode;
+  out_diagnostics.irq_flags = irq_flags;
+  return true;
+}
+
 const core::lora::RadioParameters& Sx1276Radio::last_parameters() const {
   return last_parameters_;
 }
