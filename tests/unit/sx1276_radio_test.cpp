@@ -31,6 +31,8 @@ constexpr std::uint8_t k_reg_fifo_addr_ptr = 0x0DU;
 constexpr std::uint8_t k_reg_fifo_rx_current_addr = 0x10U;
 constexpr std::uint8_t k_reg_irq_flags = 0x12U;
 constexpr std::uint8_t k_reg_rx_nb_bytes = 0x13U;
+constexpr std::uint8_t k_reg_modem_config1 = 0x1DU;
+constexpr std::uint8_t k_reg_modem_config2 = 0x1EU;
 constexpr std::uint8_t k_reg_payload_length = 0x22U;
 constexpr std::uint8_t k_reg_version = 0x42U;
 
@@ -95,6 +97,10 @@ class SimulatedSx1276SpiBus final : public hal::ISpiBus {
 
   std::uint8_t payload_length_register() const {
     return registers_[k_reg_payload_length];
+  }
+
+  std::uint8_t register_value(std::uint8_t address) const {
+    return registers_[address];
   }
 
  private:
@@ -224,6 +230,29 @@ void test_sx1276_receive_crc_error() {
   assert(out_bytes.empty());
 }
 
+void test_sx1276_modem_config_mapping() {
+  SimulatedSx1276SpiBus spi_bus;
+  hal::GpioPinStub reset_pin;
+  hal::GpioInterruptPinStub dio0_pin;
+  hal::ClockStub clock;
+  radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
+
+  auto params = eu868_test_radio_parameters();
+  params.bandwidth_hz = 250'000U;
+  params.coding_rate_denominator = 6U;  // 4/6
+  params.spreading_factor = 9U;
+  assert(radio.configure(params));
+
+  const std::uint8_t modem_config1 =
+      spi_bus.register_value(k_reg_modem_config1);
+  const std::uint8_t modem_config2 =
+      spi_bus.register_value(k_reg_modem_config2);
+
+  assert(modem_config1 == 0x84U);  // BW=250k (0x80) | CR=4/6 (0x04)
+  assert((modem_config2 & 0xF0U) == 0x90U);  // SF9 in [7:4]
+  assert((modem_config2 & 0x04U) == 0x04U);  // CRC enabled
+}
+
 void test_sx1276_diagnostics_snapshot() {
   SimulatedSx1276SpiBus spi_bus;
   hal::GpioPinStub reset_pin;
@@ -240,6 +269,34 @@ void test_sx1276_diagnostics_snapshot() {
   assert(diag.version == 0x12U);
   assert((diag.op_mode & 0x80U) != 0U);
   assert((diag.op_mode & 0x07U) == 0x05U);
+}
+
+void test_sx1276_invalid_bandwidth() {
+  SimulatedSx1276SpiBus spi_bus;
+  hal::GpioPinStub reset_pin;
+  hal::GpioInterruptPinStub dio0_pin;
+  hal::ClockStub clock;
+  radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
+
+  auto params = eu868_test_radio_parameters();
+  params.bandwidth_hz = 123'456U;
+  const bool configured = radio.configure(params);
+  assert(!configured);
+  assert(radio.last_error() == radio::Sx1276Error::UnsupportedBandwidth);
+}
+
+void test_sx1276_invalid_coding_rate() {
+  SimulatedSx1276SpiBus spi_bus;
+  hal::GpioPinStub reset_pin;
+  hal::GpioInterruptPinStub dio0_pin;
+  hal::ClockStub clock;
+  radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
+
+  auto params = eu868_test_radio_parameters();
+  params.coding_rate_denominator = 9U;
+  const bool configured = radio.configure(params);
+  assert(!configured);
+  assert(radio.last_error() == radio::Sx1276Error::UnsupportedCodingRate);
 }
 
 void test_sx1276_send_timeout_without_tx_done() {
@@ -263,6 +320,9 @@ void run_sx1276_radio_tests() {
   test_sx1276_receive_path();
   test_sx1276_receive_without_irq_event();
   test_sx1276_receive_crc_error();
+  test_sx1276_modem_config_mapping();
   test_sx1276_diagnostics_snapshot();
+  test_sx1276_invalid_bandwidth();
+  test_sx1276_invalid_coding_rate();
   test_sx1276_send_timeout_without_tx_done();
 }

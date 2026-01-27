@@ -316,6 +316,18 @@ extern "C" void app_main(void) {
       spi_config_line + " | " + gpio_config_line;
   logger.info("CFG", summary_line.c_str());
   if (!service.initialize(parameters)) {
+    const auto error = radio.last_error();
+    if (error == radio::Sx1276Error::UnsupportedBandwidth) {
+      const std::string line =
+          std::string("SX1276 unsupported bandwidth hz=") +
+          std::to_string(parameters.bandwidth_hz);
+      logger.error("CFG", line.c_str());
+    } else if (error == radio::Sx1276Error::UnsupportedCodingRate) {
+      const std::string line =
+          std::string("SX1276 unsupported coding rate denom=") +
+          std::to_string(parameters.coding_rate_denominator);
+      logger.error("CFG", line.c_str());
+    }
     logger.error("MAIN", "MVP initialization failed");
     return;
   }

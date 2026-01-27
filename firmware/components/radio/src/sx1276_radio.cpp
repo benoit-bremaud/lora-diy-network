@@ -3,6 +3,19 @@
 #include <cstdint>
 
 namespace radio {
+const char* sx1276_error_to_string(Sx1276Error error) {
+  switch (error) {
+    case Sx1276Error::None:
+      return "none";
+    case Sx1276Error::UnsupportedBandwidth:
+      return "unsupported bandwidth";
+    case Sx1276Error::UnsupportedCodingRate:
+      return "unsupported coding rate";
+    default:
+      return "unknown";
+  }
+}
+
 namespace {
 
 // SX1276 register map (LoRa).
@@ -37,8 +50,6 @@ constexpr std::uint8_t k_mode_rx_continuous = 0x05U;
 constexpr std::uint8_t k_fifo_base_addr = 0x00U;
 
 // Modem config helpers.
-constexpr std::uint8_t k_bw_125_khz = 0x70U;   // BW bits = 7 (125 kHz).
-constexpr std::uint8_t k_cr_4_5 = 0x02U;       // CR bits = 001 (4/5).
 constexpr std::uint8_t k_crc_on = 0x04U;       // ModemConfig2 CRC bit.
 constexpr std::uint8_t k_agc_auto_on = 0x04U;  // ModemConfig3 AGC bit.
 
@@ -74,6 +85,63 @@ std::uint8_t spreading_factor_bits(std::uint8_t spreading_factor) {
   return static_cast<std::uint8_t>(clamped_sf << 4U);
 }
 
+bool bandwidth_bits(std::uint32_t bandwidth_hz, std::uint8_t& out_bits) {
+  switch (bandwidth_hz) {
+    case 7'800U:
+      out_bits = 0x00U;
+      return true;
+    case 10'400U:
+      out_bits = 0x10U;
+      return true;
+    case 15'600U:
+      out_bits = 0x20U;
+      return true;
+    case 20'800U:
+      out_bits = 0x30U;
+      return true;
+    case 31'250U:
+      out_bits = 0x40U;
+      return true;
+    case 41'700U:
+      out_bits = 0x50U;
+      return true;
+    case 62'500U:
+      out_bits = 0x60U;
+      return true;
+    case 125'000U:
+      out_bits = 0x70U;
+      return true;
+    case 250'000U:
+      out_bits = 0x80U;
+      return true;
+    case 500'000U:
+      out_bits = 0x90U;
+      return true;
+    default:
+      return false;
+  }
+}
+
+bool coding_rate_bits(std::uint8_t coding_rate_denominator,
+                      std::uint8_t& out_bits) {
+  switch (coding_rate_denominator) {
+    case 5U:
+      out_bits = 0x02U;
+      return true;
+    case 6U:
+      out_bits = 0x04U;
+      return true;
+    case 7U:
+      out_bits = 0x06U;
+      return true;
+    case 8U:
+      out_bits = 0x08U;
+      return true;
+    default:
+      return false;
+  }
+}
+
 std::uint32_t compute_frf(std::uint32_t frequency_hz) {
   const std::uint64_t numerator =
       static_cast<std::uint64_t>(frequency_hz) << k_frf_shift;
@@ -90,6 +158,8 @@ Sx1276Radio::Sx1276Radio(hal::ISpiBus& spi_bus, hal::IGpioPin& reset_pin,
       clock_(clock) {}
 
 bool Sx1276Radio::configure(const core::lora::RadioParameters& parameters) {
+  set_error(Sx1276Error::None);
+
   // Hardware reset with explicit delays to avoid relying on implicit timing.
   reset_pin_.set_low();
   clock_.delay_ms(1U);
@@ -295,9 +365,13 @@ bool Sx1276Radio::read_diagnostics(Sx1276Diagnostics& out_diagnostics) {
   return true;
 }
 
+Sx1276Error Sx1276Radio::last_error() const { return last_error_; }
+
 const core::lora::RadioParameters& Sx1276Radio::last_parameters() const {
   return last_parameters_;
 }
+
+void Sx1276Radio::set_error(Sx1276Error error) { last_error_ = error; }
 
 bool Sx1276Radio::configure_lora_mode() {
   // LoRa mode can only be set reliably from sleep mode.
@@ -333,11 +407,20 @@ bool Sx1276Radio::configure_tx_power(std::int8_t tx_power_dbm) {
 
 bool Sx1276Radio::configure_modem(
     const core::lora::RadioParameters& parameters) {
-  (void)parameters.bandwidth_hz;          // MVP: fixed to 125 kHz encoding.
-  (void)parameters.coding_rate_denominator;  // MVP: fixed to 4/5 encoding.
+  std::uint8_t bw_bits = 0U;
+  if (!bandwidth_bits(parameters.bandwidth_hz, bw_bits)) {
+    set_error(Sx1276Error::UnsupportedBandwidth);
+    return false;
+  }
+
+  std::uint8_t cr_bits = 0U;
+  if (!coding_rate_bits(parameters.coding_rate_denominator, cr_bits)) {
+    set_error(Sx1276Error::UnsupportedCodingRate);
+    return false;
+  }
 
   const std::uint8_t modem_config1 =
-      static_cast<std::uint8_t>(k_bw_125_khz | k_cr_4_5);
+      static_cast<std::uint8_t>(bw_bits | cr_bits);
   const std::uint8_t modem_config2 = static_cast<std::uint8_t>(
       spreading_factor_bits(parameters.spreading_factor) | k_crc_on);
   const std::uint8_t modem_config3 = k_agc_auto_on;

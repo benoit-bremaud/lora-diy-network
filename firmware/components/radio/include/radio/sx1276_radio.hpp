@@ -19,6 +19,14 @@ struct Sx1276Diagnostics {
   std::uint8_t irq_flags = 0U;
 };
 
+enum class Sx1276Error {
+  None,
+  UnsupportedBandwidth,
+  UnsupportedCodingRate,
+};
+
+const char* sx1276_error_to_string(Sx1276Error error);
+
 // SX1276 adapter that implements the core radio port.
 // This is a compile-safe MVP shell that will be enriched step by step.
 class Sx1276Radio final : public core::ports::IRadio {
@@ -30,10 +38,13 @@ class Sx1276Radio final : public core::ports::IRadio {
   bool send(const std::vector<std::uint8_t>& bytes) override;
   bool receive(std::vector<std::uint8_t>& out_bytes) override;
   bool read_diagnostics(Sx1276Diagnostics& out_diagnostics);
+  Sx1276Error last_error() const;
 
   const core::lora::RadioParameters& last_parameters() const;
 
  private:
+  void set_error(Sx1276Error error);
+
   bool configure_lora_mode();
   bool configure_frequency(std::uint32_t frequency_hz);
   bool configure_tx_power(std::int8_t tx_power_dbm);
@@ -60,6 +71,7 @@ class Sx1276Radio final : public core::ports::IRadio {
   bool configured_ = false;
   bool dio0_registered_ = false;
   std::atomic<bool> dio0_rising_edge_{false};
+  Sx1276Error last_error_ = Sx1276Error::None;
   core::lora::RadioParameters last_parameters_{
       core::lora::Region::EU868, 0U, 0U, 0U, 0U, 0, 0U};
   std::vector<std::uint8_t> last_sent_;
