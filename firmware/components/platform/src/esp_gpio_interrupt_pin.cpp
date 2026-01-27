@@ -8,7 +8,7 @@ namespace hal {
 namespace {
 
 bool isr_service_ready() {
-  const esp_err_t err = gpio_install_isr_service(ESP_INTR_FLAG_DEFAULT);
+  const esp_err_t err = gpio_install_isr_service(0);
   return err == ESP_OK || err == ESP_ERR_INVALID_STATE;
 }
 

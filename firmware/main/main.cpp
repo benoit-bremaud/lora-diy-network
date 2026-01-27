@@ -94,7 +94,11 @@ extern "C" void app_main(void) {
   }
 
   hal::EspGpioPin reset_pin({k_reset_pin, true});
-  hal::EspGpioInterruptPin dio0_pin({k_dio0_pin, GPIO_PULLUP_DISABLE});
+  const hal::EspGpioInterruptPinConfig dio0_config{
+      k_dio0_pin,
+      GPIO_FLOATING,
+  };
+  hal::EspGpioInterruptPin dio0_pin(dio0_config);
   radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
   core::app::LoRaP2PService service(radio, logger);
 

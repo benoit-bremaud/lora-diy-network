@@ -22,7 +22,7 @@ class EspGpioInterruptPin final : public IGpioInterruptPin {
   gpio_num_t pin() const;
 
  private:
-  static void IRAM_ATTR isr_handler(void* arg);
+  static void isr_handler(void* arg);
   static bool ensure_isr_service();
 
   gpio_num_t pin_;
@@ -31,4 +31,3 @@ class EspGpioInterruptPin final : public IGpioInterruptPin {
 };
 
 }  // namespace hal
-
