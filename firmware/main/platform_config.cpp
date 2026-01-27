@@ -22,8 +22,25 @@
 #ifndef CONFIG_LORA_DIO0_PIN
 #define CONFIG_LORA_DIO0_PIN 14
 #endif
+#ifndef CONFIG_LORA_SPI_CLOCK_HZ
+#define CONFIG_LORA_SPI_CLOCK_HZ 1000000
+#endif
+#ifndef CONFIG_LORA_SPI_MODE
+#define CONFIG_LORA_SPI_MODE 0
+#endif
+#ifndef CONFIG_LORA_SPI_MAX_TRANSFER
+#define CONFIG_LORA_SPI_MAX_TRANSFER 0
+#endif
 
 namespace {
+
+spi_dma_chan_t map_spi_dma_channel() {
+#if CONFIG_LORA_SPI_DMA_DISABLED
+  return SPI_DMA_DISABLED;
+#else
+  return SPI_DMA_CH_AUTO;
+#endif
+}
 
 gpio_pull_mode_t map_dio0_pull_mode() {
 #if CONFIG_LORA_DIO0_PULL_FLOATING
@@ -56,10 +73,10 @@ PlatformPinsConfig mvp_platform_pins_config() {
       static_cast<int>(CONFIG_LORA_SPI_MISO_PIN),
       static_cast<int>(CONFIG_LORA_SPI_SCLK_PIN),
       static_cast<int>(CONFIG_LORA_SPI_CS_PIN),
-      1'000'000,  // 1 MHz safe default for MVP bring-up
-      0,          // SPI mode 0
-      SPI_DMA_CH_AUTO,
-      0,
+      static_cast<int>(CONFIG_LORA_SPI_CLOCK_HZ),
+      static_cast<int>(CONFIG_LORA_SPI_MODE),
+      map_spi_dma_channel(),
+      static_cast<int>(CONFIG_LORA_SPI_MAX_TRANSFER),
       static_cast<gpio_num_t>(CONFIG_LORA_RESET_PIN),
       static_cast<gpio_num_t>(CONFIG_LORA_DIO0_PIN),
       map_dio0_pull_mode(),

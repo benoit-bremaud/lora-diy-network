@@ -118,4 +118,43 @@ endchoice
 
 endmenu
 
+menu "LoRa SPI Bus"
+
+config LORA_SPI_CLOCK_HZ
+    int "SPI clock in Hz"
+    default 1000000
+    range 100000 10000000
+    help
+        1 MHz is a conservative default for MVP bring-up.
+
+config LORA_SPI_MODE
+    int "SPI mode"
+    default 0
+    range 0 3
+    help
+        SX1276 uses SPI mode 0 (CPOL=0, CPHA=0).
+
+config LORA_SPI_MAX_TRANSFER
+    int "SPI max transfer size (bytes)"
+    default 0
+    range 0 4096
+    help
+        0 lets ESP-IDF choose a safe default.
+
+choice LORA_SPI_DMA_CHANNEL
+    prompt "SPI DMA channel"
+    default LORA_SPI_DMA_AUTO
+    help
+        Auto is recommended for MVP bring-up.
+
+config LORA_SPI_DMA_AUTO
+    bool "Auto"
+
+config LORA_SPI_DMA_DISABLED
+    bool "Disabled"
+
+endchoice
+
+endmenu
+
 endmenu

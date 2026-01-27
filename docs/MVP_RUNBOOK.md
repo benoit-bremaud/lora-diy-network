@@ -40,6 +40,8 @@ idf.py menuconfig
 Then go to:
 
 1. `LoRa MVP Configuration (Composition Root)`
+1. `LoRa Wiring (Pins)` (for MOSI/MISO/SCLK/CS/RESET/DIO0)
+1. `LoRa SPI Bus` (for clock/mode/DMA/transfer size)
 
 This configuration is defined in `firmware/main/Kconfig.projbuild` and applied
 in `firmware/main/radio_config.cpp` and `firmware/main/platform_config.cpp`.
