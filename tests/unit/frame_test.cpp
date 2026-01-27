@@ -14,8 +14,20 @@ void run_sx1276_radio_tests();
 
 namespace {
 
+core::lora::RadioParameters eu868_test_radio_parameters() {
+  return core::lora::RadioParameters{
+      core::lora::Region::EU868,
+      868100000U,
+      125000U,
+      7U,
+      5U,  // 4/5
+      14,
+      0x34U,
+  };
+}
+
 void test_eu868_defaults() {
-  const auto params = core::lora::eu868_default_radio_parameters();
+  const auto params = eu868_test_radio_parameters();
   assert(params.region == core::lora::Region::EU868);
   assert(params.frequency_hz == 868100000U);
   assert(params.bandwidth_hz == 125000U);
@@ -51,7 +63,7 @@ void test_frame_roundtrip_and_crc() {
 }
 
 void test_radio_parameters_log_line() {
-  const auto params = core::lora::eu868_default_radio_parameters();
+  const auto params = eu868_test_radio_parameters();
   const std::string line = core::lora::radio_parameters_to_string(params);
 
   assert(line.find("region=EU868") != std::string::npos);
@@ -101,7 +113,7 @@ void test_p2p_service_use_case() {
   NullLogger logger;
   core::app::LoRaP2PService service(radio, logger);
 
-  const auto params = core::lora::eu868_default_radio_parameters();
+  const auto params = eu868_test_radio_parameters();
   const bool init_ok = service.initialize(params);
   assert(init_ok);
   assert(radio.configured);

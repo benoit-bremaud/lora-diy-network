@@ -13,6 +13,7 @@
 #include "hal/esp_spi_bus.hpp"
 #include "radio/sx1276_radio.hpp"
 #include "platform_config.hpp"
+#include "radio_config.hpp"
 
 namespace {
 
@@ -99,7 +100,7 @@ extern "C" void app_main(void) {
 
   logger.info("MAIN", "LoRa MVP boot (EU868 default profile, SX1276 shell)");
 
-  const auto parameters = core::lora::eu868_default_radio_parameters();
+  const auto parameters = mvp_radio_parameters_config();
   if (!service.initialize(parameters)) {
     logger.error("MAIN", "MVP initialization failed");
     return;

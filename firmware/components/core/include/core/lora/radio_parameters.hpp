@@ -22,9 +22,6 @@ struct RadioParameters {
 // Returns a stable string name for the given region.
 const char* region_to_string(Region region);
 
-// Returns the MVP default radio parameters for EU868.
-RadioParameters eu868_default_radio_parameters();
-
 // Formats the radio parameters into a human-readable log line.
 std::string radio_parameters_to_string(const RadioParameters& parameters);
 

@@ -13,6 +13,18 @@
 
 namespace {
 
+core::lora::RadioParameters eu868_test_radio_parameters() {
+  return core::lora::RadioParameters{
+      core::lora::Region::EU868,
+      868100000U,
+      125000U,
+      7U,
+      5U,  // 4/5
+      14,
+      0x34U,
+  };
+}
+
 // Local copies of the registers and IRQ bits we need for simulation.
 constexpr std::uint8_t k_reg_fifo = 0x00U;
 constexpr std::uint8_t k_reg_fifo_addr_ptr = 0x0DU;
@@ -138,7 +150,7 @@ void test_sx1276_configure_and_send() {
   hal::ClockStub clock;
   radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
 
-  const auto params = core::lora::eu868_default_radio_parameters();
+  const auto params = eu868_test_radio_parameters();
   const bool configured = radio.configure(params);
   assert(configured);
 
@@ -158,7 +170,7 @@ void test_sx1276_receive_path() {
   hal::ClockStub clock;
   radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
 
-  const auto params = core::lora::eu868_default_radio_parameters();
+  const auto params = eu868_test_radio_parameters();
   assert(radio.configure(params));
 
   const std::vector<std::uint8_t> rx_payload{0x01U, 0x02U, 0xA5U};
@@ -179,7 +191,7 @@ void test_sx1276_receive_without_irq_event() {
   hal::ClockStub clock;
   radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
 
-  const auto params = core::lora::eu868_default_radio_parameters();
+  const auto params = eu868_test_radio_parameters();
   assert(radio.configure(params));
 
   spi_bus.load_rx_payload({0x11U, 0x22U});
@@ -198,7 +210,7 @@ void test_sx1276_receive_crc_error() {
   hal::ClockStub clock;
   radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
 
-  const auto params = core::lora::eu868_default_radio_parameters();
+  const auto params = eu868_test_radio_parameters();
   assert(radio.configure(params));
 
   spi_bus.load_rx_payload({0xAAU, 0xBBU});
@@ -219,7 +231,7 @@ void test_sx1276_send_timeout_without_tx_done() {
   hal::ClockStub clock;
   radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
 
-  const auto params = core::lora::eu868_default_radio_parameters();
+  const auto params = eu868_test_radio_parameters();
   assert(radio.configure(params));
 
   const bool sent = radio.send({0x01U, 0x02U, 0x03U});

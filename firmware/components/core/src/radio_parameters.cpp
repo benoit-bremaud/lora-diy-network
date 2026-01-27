@@ -14,18 +14,6 @@ const char* region_to_string(Region region) {
   }
 }
 
-RadioParameters eu868_default_radio_parameters() {
-  return RadioParameters{
-      Region::EU868,
-      868100000U,
-      125000U,
-      7U,
-      5U,  // 4/5
-      14,
-      0x34U,
-  };
-}
-
 std::string radio_parameters_to_string(const RadioParameters& parameters) {
   // Keep the format explicit and stable so it can be relied on in logs and
   // simple host-side assertions.
