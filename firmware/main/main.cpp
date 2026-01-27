@@ -206,6 +206,9 @@ extern "C" void app_main(void) {
   logger.info("CFG", gpio_config_line.c_str());
 
   const auto parameters = mvp_radio_parameters_config();
+  const std::string radio_config_line =
+      core::lora::radio_parameters_to_string(parameters);
+  logger.info("CFG", radio_config_line.c_str());
   if (!service.initialize(parameters)) {
     logger.error("MAIN", "MVP initialization failed");
     return;
