@@ -19,6 +19,14 @@ struct Sx1276Diagnostics {
   std::uint8_t irq_flags = 0U;
 };
 
+struct Sx1276RxMetrics {
+  bool valid = false;
+  std::uint8_t rssi_raw = 0U;
+  std::int8_t snr_raw = 0;
+  std::int16_t rssi_dbm = 0;
+  std::int8_t snr_q4 = 0;
+};
+
 enum class Sx1276Error {
   None,
   UnsupportedBandwidth,
@@ -39,6 +47,7 @@ class Sx1276Radio final : public core::ports::IRadio {
   bool receive(std::vector<std::uint8_t>& out_bytes) override;
   bool read_diagnostics(Sx1276Diagnostics& out_diagnostics);
   Sx1276Error last_error() const;
+  Sx1276RxMetrics last_rx_metrics() const;
 
   const core::lora::RadioParameters& last_parameters() const;
 
@@ -72,6 +81,7 @@ class Sx1276Radio final : public core::ports::IRadio {
   bool dio0_registered_ = false;
   std::atomic<bool> dio0_rising_edge_{false};
   Sx1276Error last_error_ = Sx1276Error::None;
+  Sx1276RxMetrics last_rx_metrics_{};
   core::lora::RadioParameters last_parameters_{
       core::lora::Region::EU868, 0U, 0U, 0U, 0U, 0, 0U};
   std::vector<std::uint8_t> last_sent_;

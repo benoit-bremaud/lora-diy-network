@@ -31,6 +31,8 @@ constexpr std::uint8_t k_reg_fifo_addr_ptr = 0x0DU;
 constexpr std::uint8_t k_reg_fifo_rx_current_addr = 0x10U;
 constexpr std::uint8_t k_reg_irq_flags = 0x12U;
 constexpr std::uint8_t k_reg_rx_nb_bytes = 0x13U;
+constexpr std::uint8_t k_reg_pkt_snr_value = 0x19U;
+constexpr std::uint8_t k_reg_pkt_rssi_value = 0x1AU;
 constexpr std::uint8_t k_reg_modem_config1 = 0x1DU;
 constexpr std::uint8_t k_reg_modem_config2 = 0x1EU;
 constexpr std::uint8_t k_reg_payload_length = 0x22U;
@@ -101,6 +103,10 @@ class SimulatedSx1276SpiBus final : public hal::ISpiBus {
 
   std::uint8_t register_value(std::uint8_t address) const {
     return registers_[address];
+  }
+
+  void set_register(std::uint8_t address, std::uint8_t value) {
+    registers_[address] = value;
   }
 
  private:
@@ -230,6 +236,33 @@ void test_sx1276_receive_crc_error() {
   assert(out_bytes.empty());
 }
 
+void test_sx1276_rx_metrics_capture() {
+  SimulatedSx1276SpiBus spi_bus;
+  hal::GpioPinStub reset_pin;
+  hal::GpioInterruptPinStub dio0_pin;
+  hal::ClockStub clock;
+  radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
+
+  const auto params = eu868_test_radio_parameters();
+  assert(radio.configure(params));
+
+  spi_bus.load_rx_payload({0x01U, 0x02U});
+  spi_bus.set_irq_flags_now(k_irq_rx_done);
+  spi_bus.set_register(k_reg_pkt_rssi_value, 0x50U);
+  spi_bus.set_register(k_reg_pkt_snr_value, 0xFCU);  // -4 (=-1.0 dB)
+  dio0_pin.trigger_rising_edge();
+
+  std::vector<std::uint8_t> out_bytes;
+  const bool received = radio.receive(out_bytes);
+  assert(received);
+
+  const auto metrics = radio.last_rx_metrics();
+  assert(metrics.valid);
+  assert(metrics.rssi_raw == 0x50U);
+  assert(metrics.rssi_dbm == -157 + 0x50);
+  assert(metrics.snr_q4 == -4);
+}
+
 void test_sx1276_modem_config_mapping() {
   SimulatedSx1276SpiBus spi_bus;
   hal::GpioPinStub reset_pin;
@@ -320,6 +353,7 @@ void run_sx1276_radio_tests() {
   test_sx1276_receive_path();
   test_sx1276_receive_without_irq_event();
   test_sx1276_receive_crc_error();
+  test_sx1276_rx_metrics_capture();
   test_sx1276_modem_config_mapping();
   test_sx1276_diagnostics_snapshot();
   test_sx1276_invalid_bandwidth();

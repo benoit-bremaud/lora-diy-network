@@ -33,6 +33,8 @@ constexpr std::uint8_t k_reg_fifo_tx_base_addr = 0x0EU;
 constexpr std::uint8_t k_reg_fifo_rx_base_addr = 0x0FU;
 constexpr std::uint8_t k_reg_modem_config1 = 0x1DU;
 constexpr std::uint8_t k_reg_modem_config2 = 0x1EU;
+constexpr std::uint8_t k_reg_pkt_snr_value = 0x19U;
+constexpr std::uint8_t k_reg_pkt_rssi_value = 0x1AU;
 constexpr std::uint8_t k_reg_payload_length = 0x22U;
 constexpr std::uint8_t k_reg_modem_config3 = 0x26U;
 constexpr std::uint8_t k_reg_sync_word = 0x39U;
@@ -148,6 +150,11 @@ std::uint32_t compute_frf(std::uint32_t frequency_hz) {
   return static_cast<std::uint32_t>(numerator / k_f_xosc_hz);
 }
 
+std::int16_t rssi_offset_dbm_for_frequency(std::uint32_t frequency_hz) {
+  // SX1276 datasheet: different offsets for LF (< 525 MHz) and HF (>= 525 MHz).
+  return frequency_hz >= 525'000'000U ? -157 : -164;
+}
+
 }  // namespace
 
 Sx1276Radio::Sx1276Radio(hal::ISpiBus& spi_bus, hal::IGpioPin& reset_pin,
@@ -159,6 +166,7 @@ Sx1276Radio::Sx1276Radio(hal::ISpiBus& spi_bus, hal::IGpioPin& reset_pin,
 
 bool Sx1276Radio::configure(const core::lora::RadioParameters& parameters) {
   set_error(Sx1276Error::None);
+  last_rx_metrics_.valid = false;
 
   // Hardware reset with explicit delays to avoid relying on implicit timing.
   reset_pin_.set_low();
@@ -341,6 +349,21 @@ bool Sx1276Radio::receive(std::vector<std::uint8_t>& out_bytes) {
     return false;
   }
 
+  std::uint8_t snr_raw = 0U;
+  std::uint8_t rssi_raw = 0U;
+  if (read_register(k_reg_pkt_snr_value, snr_raw) &&
+      read_register(k_reg_pkt_rssi_value, rssi_raw)) {
+    last_rx_metrics_.valid = true;
+    last_rx_metrics_.snr_raw = static_cast<std::int8_t>(snr_raw);
+    last_rx_metrics_.snr_q4 = static_cast<std::int8_t>(snr_raw);
+    last_rx_metrics_.rssi_raw = rssi_raw;
+    last_rx_metrics_.rssi_dbm = static_cast<std::int16_t>(rssi_raw) +
+                                rssi_offset_dbm_for_frequency(
+                                    last_parameters_.frequency_hz);
+  } else {
+    last_rx_metrics_.valid = false;
+  }
+
   write_register(k_reg_irq_flags, irq_flags);
   set_mode_rx_continuous();
   return !out_bytes.empty();
@@ -366,6 +389,10 @@ bool Sx1276Radio::read_diagnostics(Sx1276Diagnostics& out_diagnostics) {
 }
 
 Sx1276Error Sx1276Radio::last_error() const { return last_error_; }
+
+Sx1276RxMetrics Sx1276Radio::last_rx_metrics() const {
+  return last_rx_metrics_;
+}
 
 const core::lora::RadioParameters& Sx1276Radio::last_parameters() const {
   return last_parameters_;

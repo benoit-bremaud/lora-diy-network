@@ -99,6 +99,37 @@ const char* op_mode_bits_to_string(std::uint8_t op_mode) {
   }
 }
 
+std::string format_rx_metrics(const radio::Sx1276RxMetrics& metrics) {
+  if (!metrics.valid) {
+    return "metrics=unavailable";
+  }
+  const int snr_q4 = metrics.snr_q4;
+  const int snr_abs_q4 = snr_q4 < 0 ? -snr_q4 : snr_q4;
+  const int snr_int = snr_abs_q4 / 4;
+  const int snr_frac = (snr_abs_q4 % 4) * 25;
+  const char* snr_sign = snr_q4 < 0 ? "-" : "";
+
+  std::array<char, 160> buffer{};
+  const int written = std::snprintf(
+      buffer.data(),
+      buffer.size(),
+      "metrics rssi=%ddBm snr=%s%d.%02ddB raw_rssi=0x%02X raw_snr=0x%02X",
+      static_cast<int>(metrics.rssi_dbm),
+      snr_sign,
+      snr_int,
+      snr_frac,
+      static_cast<unsigned int>(metrics.rssi_raw),
+      static_cast<unsigned int>(static_cast<std::uint8_t>(metrics.snr_raw)));
+  if (written <= 0) {
+    return "metrics=<format_error>";
+  }
+  const std::size_t length =
+      static_cast<std::size_t>(written) < buffer.size()
+          ? static_cast<std::size_t>(written)
+          : buffer.size() - 1U;
+  return std::string(buffer.data(), length);
+}
+
 std::string format_spi_config(const PlatformPinsConfig& pins) {
   std::array<char, 192> buffer{};
   const int written = std::snprintf(
@@ -360,6 +391,9 @@ extern "C" void app_main(void) {
       logger.info("RX", "Frame decoded successfully");
       logger.info("RX", frame_type_to_string(receive_result.frame.type));
       logger.info("RX", payload_hex.c_str());
+      const auto metrics = radio.last_rx_metrics();
+      const std::string metrics_line = format_rx_metrics(metrics);
+      logger.info("RX", metrics_line.c_str());
     }
 
     if (elapsed_since_tx_ms >= k_tx_period_ms) {
