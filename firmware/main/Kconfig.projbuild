@@ -48,12 +48,58 @@ config LORA_FREQUENCY_HZ
     help
         MVP default targets EU868. Keep values compliant with your region.
 
-config LORA_BANDWIDTH_HZ
-    int "LoRa bandwidth in Hz"
-    default 125000
-    range 7800 500000
+choice LORA_BANDWIDTH
+    prompt "LoRa bandwidth"
+    default LORA_BANDWIDTH_125K
     help
-        Typical LoRa bandwidths include 125000, 250000, and 500000 Hz.
+        Select a supported SX1276 LoRa bandwidth.
+
+config LORA_BANDWIDTH_7K8
+    bool "7.8 kHz"
+
+config LORA_BANDWIDTH_10K4
+    bool "10.4 kHz"
+
+config LORA_BANDWIDTH_15K6
+    bool "15.6 kHz"
+
+config LORA_BANDWIDTH_20K8
+    bool "20.8 kHz"
+
+config LORA_BANDWIDTH_31K25
+    bool "31.25 kHz"
+
+config LORA_BANDWIDTH_41K7
+    bool "41.7 kHz"
+
+config LORA_BANDWIDTH_62K5
+    bool "62.5 kHz"
+
+config LORA_BANDWIDTH_125K
+    bool "125 kHz"
+
+config LORA_BANDWIDTH_250K
+    bool "250 kHz"
+
+config LORA_BANDWIDTH_500K
+    bool "500 kHz"
+
+endchoice
+
+config LORA_BANDWIDTH_HZ
+    int
+    default 7800 if LORA_BANDWIDTH_7K8
+    default 10400 if LORA_BANDWIDTH_10K4
+    default 15600 if LORA_BANDWIDTH_15K6
+    default 20800 if LORA_BANDWIDTH_20K8
+    default 31250 if LORA_BANDWIDTH_31K25
+    default 41700 if LORA_BANDWIDTH_41K7
+    default 62500 if LORA_BANDWIDTH_62K5
+    default 125000 if LORA_BANDWIDTH_125K
+    default 250000 if LORA_BANDWIDTH_250K
+    default 500000 if LORA_BANDWIDTH_500K
+    help
+        Internal mapping for the selected bandwidth choice.
 
 config LORA_SPREADING_FACTOR
     int "LoRa spreading factor (SF)"

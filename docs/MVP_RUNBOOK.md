@@ -47,6 +47,7 @@ Choose `Custom` to reveal the settings below.
 1. `LoRa Logging` (enable radio trace logs and tune payload preview length)
 1. `LoRa Wiring (Pins)` (for MOSI/MISO/SCLK/CS/RESET/DIO0 + optional DIO1/DIO2 + DIO0 IRQ edge)
 1. `LoRa SPI Bus` (for clock/mode/DMA/transfer size)
+1. `Custom profile parameters` (bandwidth uses a fixed list of supported SX1276 values)
 
 This configuration is defined in `firmware/main/Kconfig.projbuild` and applied
 in `firmware/main/radio_config.cpp` and `firmware/main/platform_config.cpp`.
