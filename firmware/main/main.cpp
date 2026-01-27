@@ -4,11 +4,16 @@
 #include <string>
 #include <vector>
 
+#include "esp_idf_version.h"
+
 #ifndef LORA_BUILD_GIT_SHA
 #define LORA_BUILD_GIT_SHA "unknown"
 #endif
 #ifndef LORA_BUILD_TIME
 #define LORA_BUILD_TIME "unknown"
+#endif
+#ifndef IDF_VER
+#define IDF_VER "unknown"
 #endif
 
 #include "core/app/p2p_service.hpp"
@@ -218,7 +223,9 @@ extern "C" void app_main(void) {
   logger.info("CFG", radio_config_line.c_str());
   const std::string build_line =
       std::string("BUILD=") + LORA_BUILD_GIT_SHA + " " + LORA_BUILD_TIME;
+  const std::string idf_line = std::string("IDF=") + IDF_VER;
   logger.info("CFG", build_line.c_str());
+  logger.info("CFG", idf_line.c_str());
   const std::string summary_line =
       std::string("SUMMARY=") + build_line + " | " + profile_line + " | " +
       radio_config_line + " | " + spi_config_line + " | " + gpio_config_line;
