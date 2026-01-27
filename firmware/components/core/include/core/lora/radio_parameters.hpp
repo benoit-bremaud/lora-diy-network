@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 namespace core::lora {
 
@@ -18,8 +19,13 @@ struct RadioParameters {
   std::uint8_t sync_word;
 };
 
+// Returns a stable string name for the given region.
+const char* region_to_string(Region region);
+
 // Returns the MVP default radio parameters for EU868.
 RadioParameters eu868_default_radio_parameters();
 
-}  // namespace core::lora
+// Formats the radio parameters into a human-readable log line.
+std::string radio_parameters_to_string(const RadioParameters& parameters);
 
+}  // namespace core::lora

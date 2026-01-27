@@ -1,5 +1,7 @@
 #include "core/app/p2p_service.hpp"
 
+#include <string>
+
 namespace core::app {
 namespace {
 
@@ -18,6 +20,9 @@ LoRaP2PService::LoRaP2PService(core::ports::IRadio& radio,
 
 bool LoRaP2PService::initialize(const core::lora::RadioParameters& parameters) {
   logger_.info("P2P", "Initializing radio with MVP parameters");
+  const std::string parameters_line =
+      core::lora::radio_parameters_to_string(parameters);
+  logger_.info("P2P", parameters_line.c_str());
   const bool ok = radio_.configure(parameters);
   if (!ok) {
     logger_.error("P2P", "Radio configuration failed");
@@ -56,4 +61,3 @@ core::lora::FrameDecodeResult LoRaP2PService::receive_once() {
 }
 
 }  // namespace core::app
-

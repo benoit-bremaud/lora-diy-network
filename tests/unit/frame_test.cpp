@@ -1,6 +1,7 @@
 #include <cassert>
 #include <cstdint>
 #include <iostream>
+#include <string>
 #include <vector>
 
 #include "core/app/p2p_service.hpp"
@@ -47,6 +48,16 @@ void test_frame_roundtrip_and_crc() {
   corrupted.back() ^= 0xFFU;
   const auto corrupted_result = core::lora::decode_frame(corrupted);
   assert(corrupted_result.status == core::lora::FrameDecodeStatus::CrcMismatch);
+}
+
+void test_radio_parameters_log_line() {
+  const auto params = core::lora::eu868_default_radio_parameters();
+  const std::string line = core::lora::radio_parameters_to_string(params);
+
+  assert(line.find("region=EU868") != std::string::npos);
+  assert(line.find("freq=868100000Hz") != std::string::npos);
+  assert(line.find("sf=7") != std::string::npos);
+  assert(line.find("cr=4/5") != std::string::npos);
 }
 
 class NullLogger final : public core::ports::ILogger {
@@ -115,6 +126,7 @@ void test_p2p_service_use_case() {
 int main() {
   test_eu868_defaults();
   test_frame_roundtrip_and_crc();
+  test_radio_parameters_log_line();
   test_p2p_service_use_case();
   run_sx1276_radio_tests();
 
