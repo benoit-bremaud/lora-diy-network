@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/app/p2p_service.hpp"
+#include "core/app/tracing_radio.hpp"
 #include "core/lora/frame.hpp"
 #include "core/lora/radio_parameters.hpp"
 #include "core/ports/ilogger.hpp"
@@ -79,6 +80,25 @@ class NullLogger final : public core::ports::ILogger {
   void error(const char*, const char*) override {}
 };
 
+class CapturingLogger final : public core::ports::ILogger {
+ public:
+  std::vector<std::string> info_lines;
+  std::vector<std::string> warn_lines;
+  std::vector<std::string> error_lines;
+
+  void info(const char* tag, const char* message) override {
+    info_lines.emplace_back(std::string(tag) + ":" + message);
+  }
+
+  void warn(const char* tag, const char* message) override {
+    warn_lines.emplace_back(std::string(tag) + ":" + message);
+  }
+
+  void error(const char* tag, const char* message) override {
+    error_lines.emplace_back(std::string(tag) + ":" + message);
+  }
+};
+
 class CapturingRadio final : public core::ports::IRadio {
  public:
   bool configured = false;
@@ -133,6 +153,42 @@ void test_p2p_service_use_case() {
   assert(receive_result.status == core::lora::FrameDecodeStatus::Ok);
 }
 
+void test_tracing_radio_decorator() {
+  CapturingRadio radio;
+  CapturingLogger logger;
+  core::app::RadioTraceConfig config{2U};
+  core::app::TracingRadio tracing_radio(radio, logger, config);
+
+  const auto params = eu868_test_radio_parameters();
+  assert(tracing_radio.configure(params));
+
+  const std::vector<std::uint8_t> payload{0xAAU, 0xBBU, 0xCCU};
+  assert(tracing_radio.send(payload));
+
+  radio.next_receive = {0x01U, 0x02U};
+  std::vector<std::uint8_t> received;
+  assert(tracing_radio.receive(received));
+  assert(received.size() == 2U);
+
+  bool saw_config = false;
+  bool saw_tx = false;
+  bool saw_rx = false;
+  for (const auto& line : logger.info_lines) {
+    if (line.find("configure ") != std::string::npos) {
+      saw_config = true;
+    }
+    if (line.find("tx len=3") != std::string::npos) {
+      saw_tx = true;
+    }
+    if (line.find("rx len=2") != std::string::npos) {
+      saw_rx = true;
+    }
+  }
+  assert(saw_config);
+  assert(saw_tx);
+  assert(saw_rx);
+}
+
 }  // namespace
 
 int main() {
@@ -140,6 +196,7 @@ int main() {
   test_frame_roundtrip_and_crc();
   test_radio_parameters_log_line();
   test_p2p_service_use_case();
+  test_tracing_radio_decorator();
   run_sx1276_radio_tests();
 
   std::cout << "MVP host-side tests: OK\n";

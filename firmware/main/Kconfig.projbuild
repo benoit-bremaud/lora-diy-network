@@ -22,6 +22,23 @@ config LORA_PROFILE_CUSTOM
 
 endchoice
 
+menu "LoRa Logging"
+
+config LORA_TRACE_RADIO
+    bool "Enable radio trace logs"
+    default y
+    help
+        Adds trace logs around radio configure/tx/rx calls.
+
+config LORA_TRACE_MAX_PREVIEW_BYTES
+    int "Max payload preview bytes"
+    default 16
+    range 0 64
+    help
+        0 disables payload previews; lengths still log.
+
+endmenu
+
 if LORA_PROFILE_CUSTOM
 
 config LORA_FREQUENCY_HZ

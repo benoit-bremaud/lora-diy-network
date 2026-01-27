@@ -19,6 +19,7 @@ g++ \
   "${ROOT_DIR}/firmware/components/core/src/frame.cpp" \
   "${ROOT_DIR}/firmware/components/core/src/p2p_service.cpp" \
   "${ROOT_DIR}/firmware/components/core/src/radio_parameters.cpp" \
+  "${ROOT_DIR}/firmware/components/core/src/tracing_radio.cpp" \
   "${ROOT_DIR}/firmware/components/platform/src/clock_stub.cpp" \
   "${ROOT_DIR}/firmware/components/platform/src/gpio_pin_stub.cpp" \
   "${ROOT_DIR}/firmware/components/platform/src/gpio_interrupt_pin_stub.cpp" \

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "sdkconfig.h"
 #include "esp_idf_version.h"
 
 #ifndef LORA_BUILD_GIT_SHA
@@ -17,6 +18,7 @@
 #endif
 
 #include "core/app/p2p_service.hpp"
+#include "core/app/tracing_radio.hpp"
 #include "core/lora/radio_parameters.hpp"
 #include "hal/esp_clock.hpp"
 #include "hal/esp_logger.hpp"
@@ -31,7 +33,8 @@ namespace {
 
 constexpr std::uint32_t k_loop_step_ms = 50U;
 constexpr std::uint32_t k_tx_period_ms = 5'000U;
-constexpr std::size_t k_max_logged_payload_bytes = 16U;
+constexpr std::size_t k_max_logged_payload_bytes =
+    static_cast<std::size_t>(CONFIG_LORA_TRACE_MAX_PREVIEW_BYTES);
 
 const char* spi_host_to_string(spi_host_device_t host) {
   switch (host) {
@@ -145,6 +148,9 @@ std::string to_hex_preview(const std::vector<std::uint8_t>& bytes) {
   if (bytes.empty()) {
     return "<empty>";
   }
+  if (k_max_logged_payload_bytes == 0U) {
+    return "<preview disabled>";
+  }
 
   const std::size_t preview_size =
       bytes.size() < k_max_logged_payload_bytes ? bytes.size()
@@ -208,12 +214,24 @@ extern "C" void app_main(void) {
   };
   hal::EspGpioInterruptPin dio0_pin(dio0_config);
   radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
-  core::app::LoRaP2PService service(radio, logger);
+#if CONFIG_LORA_TRACE_RADIO
+  const core::app::RadioTraceConfig trace_config{
+      static_cast<std::size_t>(CONFIG_LORA_TRACE_MAX_PREVIEW_BYTES)};
+  core::app::TracingRadio tracing_radio(radio, logger, trace_config);
+  core::ports::IRadio& active_radio = tracing_radio;
+#else
+  core::ports::IRadio& active_radio = radio;
+#endif
+  core::app::LoRaP2PService service(active_radio, logger);
 
   logger.info("MAIN", "LoRa MVP boot (SX1276 shell)");
   const std::string profile_line =
       std::string("profile=") + mvp_profile_name();
+  const std::string trace_line =
+      std::string("trace=") + (CONFIG_LORA_TRACE_RADIO ? "on" : "off") +
+      " preview=" + std::to_string(CONFIG_LORA_TRACE_MAX_PREVIEW_BYTES);
   logger.info("CFG", profile_line.c_str());
+  logger.info("CFG", trace_line.c_str());
   logger.info("CFG", spi_config_line.c_str());
   logger.info("CFG", gpio_config_line.c_str());
 
@@ -228,7 +246,8 @@ extern "C" void app_main(void) {
   logger.info("CFG", idf_line.c_str());
   const std::string summary_line =
       std::string("SUMMARY=") + build_line + " | " + profile_line + " | " +
-      radio_config_line + " | " + spi_config_line + " | " + gpio_config_line;
+      trace_line + " | " + radio_config_line + " | " + spi_config_line + " | " +
+      gpio_config_line;
   logger.info("CFG", summary_line.c_str());
   if (!service.initialize(parameters)) {
     logger.error("MAIN", "MVP initialization failed");

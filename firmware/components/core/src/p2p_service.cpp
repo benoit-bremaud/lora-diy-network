@@ -49,7 +49,6 @@ core::lora::FrameDecodeResult LoRaP2PService::receive_once() {
   std::vector<std::uint8_t> bytes;
   const bool ok = radio_.receive(bytes);
   if (!ok || bytes.empty()) {
-    logger_.warn("P2P", "Radio receive returned no data");
     return make_failure(core::lora::FrameDecodeStatus::TooShort);
   }
 
