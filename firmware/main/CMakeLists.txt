@@ -1,5 +1,7 @@
 idf_component_register(
-  SRCS "main.cpp"
+  SRCS
+    "main.cpp"
+    "platform_config.cpp"
   INCLUDE_DIRS "."
   REQUIRES core platform radio
 )

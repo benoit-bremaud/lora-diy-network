@@ -12,6 +12,7 @@
 #include "hal/esp_gpio_pin.hpp"
 #include "hal/esp_spi_bus.hpp"
 #include "radio/sx1276_radio.hpp"
+#include "platform_config.hpp"
 
 namespace {
 
@@ -67,24 +68,18 @@ extern "C" void app_main(void) {
   hal::EspIdfLogger logger("MAIN");
   hal::EspClock clock;
 
-  // MVP reference mapping (ESP32-S3 SPI2 + SX1276).
-  constexpr int k_mosi_pin = 11;
-  constexpr int k_sclk_pin = 12;
-  constexpr int k_miso_pin = 13;
-  constexpr int k_cs_pin = 10;
-  constexpr gpio_num_t k_reset_pin = GPIO_NUM_33;
-  constexpr gpio_num_t k_dio0_pin = GPIO_NUM_14;
+  const PlatformPinsConfig pins = mvp_platform_pins_config();
 
   const hal::EspSpiBusConfig spi_config{
-      SPI2_HOST,
-      k_mosi_pin,
-      k_miso_pin,
-      k_sclk_pin,
-      k_cs_pin,
-      1'000'000,      // 1 MHz safe default for MVP bring-up.
-      0,              // SPI mode 0.
-      SPI_DMA_CH_AUTO,
-      0,
+      pins.spi_host,
+      pins.spi_mosi_pin,
+      pins.spi_miso_pin,
+      pins.spi_sclk_pin,
+      pins.spi_cs_pin,
+      pins.spi_clock_hz,
+      pins.spi_mode,
+      pins.spi_dma_channel,
+      pins.spi_max_transfer_sz,
   };
 
   hal::EspSpiBus spi_bus(spi_config);
@@ -93,10 +88,10 @@ extern "C" void app_main(void) {
     return;
   }
 
-  hal::EspGpioPin reset_pin({k_reset_pin, true});
+  hal::EspGpioPin reset_pin({pins.reset_pin, true});
   const hal::EspGpioInterruptPinConfig dio0_config{
-      k_dio0_pin,
-      GPIO_FLOATING,
+      pins.dio0_pin,
+      pins.dio0_pull_mode,
   };
   hal::EspGpioInterruptPin dio0_pin(dio0_config);
   radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
