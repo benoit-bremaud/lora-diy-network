@@ -9,6 +9,8 @@
 #include "core/ports/ilogger.hpp"
 #include "core/ports/iradio.hpp"
 
+void run_sx1276_radio_tests();
+
 namespace {
 
 void test_eu868_defaults() {
@@ -114,6 +116,7 @@ int main() {
   test_eu868_defaults();
   test_frame_roundtrip_and_crc();
   test_p2p_service_use_case();
+  run_sx1276_radio_tests();
 
   std::cout << "MVP host-side tests: OK\n";
   return 0;
