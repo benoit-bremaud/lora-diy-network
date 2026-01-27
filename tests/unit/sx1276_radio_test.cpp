@@ -23,6 +23,7 @@ constexpr std::uint8_t k_reg_payload_length = 0x22U;
 constexpr std::uint8_t k_reg_version = 0x42U;
 
 constexpr std::uint8_t k_irq_rx_done = 0x40U;
+constexpr std::uint8_t k_irq_payload_crc_error = 0x20U;
 constexpr std::uint8_t k_irq_tx_done = 0x08U;
 
 // A deterministic SPI bus simulator that models registers and FIFO behavior
@@ -55,6 +56,10 @@ class SimulatedSx1276SpiBus final : public hal::ISpiBus {
 
   void set_next_irq_flags(std::uint8_t flags) { next_irq_flags_ = flags; }
 
+  void set_irq_flags_now(std::uint8_t flags) {
+    registers_[k_reg_irq_flags] = flags;
+  }
+
   void load_rx_payload(const std::vector<std::uint8_t>& payload) {
     fifo_ptr_ = 0U;
     fifo_.fill(0U);
@@ -65,8 +70,6 @@ class SimulatedSx1276SpiBus final : public hal::ISpiBus {
     registers_[k_reg_fifo_rx_current_addr] = 0U;
     registers_[k_reg_rx_nb_bytes] =
         static_cast<std::uint8_t>(payload.size() & 0xFFU);
-    registers_[k_reg_irq_flags] = k_irq_rx_done;
-    next_irq_flags_ = k_irq_rx_done;
   }
 
   std::vector<std::uint8_t> last_fifo_prefix(std::size_t length) const {
@@ -87,9 +90,13 @@ class SimulatedSx1276SpiBus final : public hal::ISpiBus {
 
   void handle_write(std::uint8_t address, std::uint8_t value) {
     if (address == k_reg_irq_flags) {
-      // Writing IRQ flags clears them. If a test has queued the next flags,
-      // apply them after the clear to model an event arriving.
-      registers_[k_reg_irq_flags] = next_irq_flags_;
+      // Writing IRQ flags clears the requested bits. If a test has queued
+      // the next flags, apply them once after the clear.
+      registers_[k_reg_irq_flags] =
+          static_cast<std::uint8_t>(registers_[k_reg_irq_flags] & ~value);
+      registers_[k_reg_irq_flags] =
+          static_cast<std::uint8_t>(registers_[k_reg_irq_flags] |
+                                    next_irq_flags_);
       next_irq_flags_ = 0U;
       return;
     }
@@ -156,6 +163,7 @@ void test_sx1276_receive_path() {
 
   const std::vector<std::uint8_t> rx_payload{0x01U, 0x02U, 0xA5U};
   spi_bus.load_rx_payload(rx_payload);
+  spi_bus.set_irq_flags_now(k_irq_rx_done);
   dio0_pin.trigger_rising_edge();
 
   std::vector<std::uint8_t> out_bytes;
@@ -164,9 +172,66 @@ void test_sx1276_receive_path() {
   assert(out_bytes == rx_payload);
 }
 
+void test_sx1276_receive_without_irq_event() {
+  SimulatedSx1276SpiBus spi_bus;
+  hal::GpioPinStub reset_pin;
+  hal::GpioInterruptPinStub dio0_pin;
+  hal::ClockStub clock;
+  radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
+
+  const auto params = core::lora::eu868_default_radio_parameters();
+  assert(radio.configure(params));
+
+  spi_bus.load_rx_payload({0x11U, 0x22U});
+  spi_bus.set_irq_flags_now(k_irq_rx_done);
+
+  std::vector<std::uint8_t> out_bytes;
+  const bool received = radio.receive(out_bytes);
+  assert(!received);
+  assert(out_bytes.empty());
+}
+
+void test_sx1276_receive_crc_error() {
+  SimulatedSx1276SpiBus spi_bus;
+  hal::GpioPinStub reset_pin;
+  hal::GpioInterruptPinStub dio0_pin;
+  hal::ClockStub clock;
+  radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
+
+  const auto params = core::lora::eu868_default_radio_parameters();
+  assert(radio.configure(params));
+
+  spi_bus.load_rx_payload({0xAAU, 0xBBU});
+  spi_bus.set_irq_flags_now(static_cast<std::uint8_t>(
+      k_irq_rx_done | k_irq_payload_crc_error));
+  dio0_pin.trigger_rising_edge();
+
+  std::vector<std::uint8_t> out_bytes;
+  const bool received = radio.receive(out_bytes);
+  assert(!received);
+  assert(out_bytes.empty());
+}
+
+void test_sx1276_send_timeout_without_tx_done() {
+  SimulatedSx1276SpiBus spi_bus;
+  hal::GpioPinStub reset_pin;
+  hal::GpioInterruptPinStub dio0_pin;
+  hal::ClockStub clock;
+  radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
+
+  const auto params = core::lora::eu868_default_radio_parameters();
+  assert(radio.configure(params));
+
+  const bool sent = radio.send({0x01U, 0x02U, 0x03U});
+  assert(!sent);
+}
+
 }  // namespace
 
 void run_sx1276_radio_tests() {
   test_sx1276_configure_and_send();
   test_sx1276_receive_path();
+  test_sx1276_receive_without_irq_event();
+  test_sx1276_receive_crc_error();
+  test_sx1276_send_timeout_without_tx_done();
 }

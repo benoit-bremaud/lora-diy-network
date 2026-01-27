@@ -197,6 +197,7 @@ bool Sx1276Radio::send(const std::vector<std::uint8_t>& bytes) {
   constexpr std::uint32_t k_max_wait_ms = 500U;
   constexpr std::uint32_t k_step_ms = 5U;
   std::uint32_t waited_ms = 0U;
+  bool tx_done_observed = false;
   while (waited_ms < k_max_wait_ms) {
     std::uint8_t irq_flags = 0U;
     if (!read_irq_flags(irq_flags)) {
@@ -205,6 +206,7 @@ bool Sx1276Radio::send(const std::vector<std::uint8_t>& bytes) {
     if ((irq_flags & k_irq_tx_done) != 0U) {
       // Clear TX done and exit early.
       write_register(k_reg_irq_flags, k_irq_tx_done);
+      tx_done_observed = true;
       break;
     }
     clock_.delay_ms(k_step_ms);
@@ -213,6 +215,10 @@ bool Sx1276Radio::send(const std::vector<std::uint8_t>& bytes) {
 
   // Always return to RX continuous after TX in the MVP shell.
   set_mode_rx_continuous();
+
+  if (!tx_done_observed) {
+    return false;
+  }
 
   last_sent_ = bytes;
   return true;
