@@ -4,6 +4,13 @@
 #include <string>
 #include <vector>
 
+#ifndef LORA_BUILD_GIT_SHA
+#define LORA_BUILD_GIT_SHA "unknown"
+#endif
+#ifndef LORA_BUILD_TIME
+#define LORA_BUILD_TIME "unknown"
+#endif
+
 #include "core/app/p2p_service.hpp"
 #include "core/lora/radio_parameters.hpp"
 #include "hal/esp_clock.hpp"
@@ -209,6 +216,9 @@ extern "C" void app_main(void) {
   const std::string radio_config_line =
       core::lora::radio_parameters_to_string(parameters);
   logger.info("CFG", radio_config_line.c_str());
+  const std::string build_line =
+      std::string("BUILD=") + LORA_BUILD_GIT_SHA + " " + LORA_BUILD_TIME;
+  logger.info("CFG", build_line.c_str());
   const std::string summary_line =
       std::string("SUMMARY=") + profile_line + " | " + radio_config_line +
       " | " + spi_config_line + " | " + gpio_config_line;
