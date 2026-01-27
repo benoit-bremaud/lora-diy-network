@@ -1,0 +1,51 @@
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+#include "core/lora/radio_parameters.hpp"
+#include "core/ports/iradio.hpp"
+#include "hal/clock.hpp"
+#include "hal/gpio_pin.hpp"
+#include "hal/spi_bus.hpp"
+
+namespace radio {
+
+// SX1276 adapter that implements the core radio port.
+// This is a compile-safe MVP shell that will be enriched step by step.
+class Sx1276Radio final : public core::ports::IRadio {
+ public:
+  Sx1276Radio(hal::ISpiBus& spi_bus, hal::IGpioPin& reset_pin,
+              hal::IClock& clock);
+
+  bool configure(const core::lora::RadioParameters& parameters) override;
+  bool send(const std::vector<std::uint8_t>& bytes) override;
+  bool receive(std::vector<std::uint8_t>& out_bytes) override;
+
+  const core::lora::RadioParameters& last_parameters() const;
+
+ private:
+  bool configure_lora_mode();
+  bool configure_frequency(std::uint32_t frequency_hz);
+  bool configure_tx_power(std::int8_t tx_power_dbm);
+  bool configure_modem(const core::lora::RadioParameters& parameters);
+  bool configure_packet_engine();
+  bool set_mode_sleep();
+  bool set_mode_standby();
+  bool set_mode_tx();
+  bool write_fifo(const std::vector<std::uint8_t>& bytes);
+
+  bool write_register(std::uint8_t address, std::uint8_t value);
+  bool read_register(std::uint8_t address, std::uint8_t& out_value);
+
+  hal::ISpiBus& spi_bus_;
+  hal::IGpioPin& reset_pin_;
+  hal::IClock& clock_;
+
+  bool configured_ = false;
+  core::lora::RadioParameters last_parameters_{
+      core::lora::Region::EU868, 0U, 0U, 0U, 0U, 0, 0U};
+  std::vector<std::uint8_t> last_sent_;
+};
+
+}  // namespace radio

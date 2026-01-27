@@ -1,0 +1,79 @@
+# MVP Runbook — Build, Wire, and Demo
+
+Status: Draft  
+Last updated: 2026-01-27
+
+This runbook describes how to build and run the MVP demo in a reproducible way.
+It is intentionally minimal and will evolve alongside the code.
+
+## 1. Prerequisites
+
+You need:
+
+1. ESP-IDF installed and exported in your shell.
+1. An ESP32-S3 board.
+1. An SX1276-class LoRa module wired over SPI.
+1. A second identical setup for the radio exchange demo.
+
+## 2. Canonical Build (ESP-IDF)
+
+From the repository root:
+
+```bash
+cd firmware
+idf.py set-target esp32s3
+idf.py build
+```
+
+If `idf.py` is not found, your ESP-IDF environment is not exported in the
+current shell session.
+
+## 3. Host-Side Tests (Core Logic)
+
+From the repository root:
+
+```bash
+./tools/run-host-tests.sh
+```
+
+This validates the MVP core framing and EU868 defaults without requiring
+hardware.
+
+## 4. Flash and Monitor (Typical ESP-IDF Flow)
+
+Once the build works locally, the typical flow is:
+
+```bash
+cd firmware
+idf.py -p <PORT> flash monitor
+```
+
+Replace `<PORT>` with the serial port of your board.
+
+## 5. MVP Demo Intent (Two-Device Radio Check)
+
+The MVP demo is considered successful when:
+
+1. Device A transmits a framed payload.
+1. Device B receives and parses the frame.
+1. Logs provide enough information to confirm the exchange.
+
+## 6. Wiring Notes (To Be Made Explicit in Code + Docs)
+
+Pin mappings and board-specific wiring must be:
+
+1. Documented in a single place.
+1. Kept out of core logic.
+1. Used by the composition root and adapters only.
+
+Until the driver is introduced, treat wiring as a documented assumption rather
+than an implicit rule.
+
+The current MVP reference mapping is wired in `firmware/main/main.cpp` and uses:
+
+1. SPI host: SPI2
+1. MOSI: GPIO 11
+1. SCLK: GPIO 12
+1. MISO: GPIO 13
+1. CS/NSS: GPIO 10
+1. RESET: GPIO 33

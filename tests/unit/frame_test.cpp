@@ -1,0 +1,120 @@
+#include <cassert>
+#include <cstdint>
+#include <iostream>
+#include <vector>
+
+#include "core/app/p2p_service.hpp"
+#include "core/lora/frame.hpp"
+#include "core/lora/radio_parameters.hpp"
+#include "core/ports/ilogger.hpp"
+#include "core/ports/iradio.hpp"
+
+namespace {
+
+void test_eu868_defaults() {
+  const auto params = core::lora::eu868_default_radio_parameters();
+  assert(params.region == core::lora::Region::EU868);
+  assert(params.frequency_hz == 868100000U);
+  assert(params.bandwidth_hz == 125000U);
+  assert(params.spreading_factor == 7U);
+  assert(params.coding_rate_denominator == 5U);
+  assert(params.tx_power_dbm == 14);
+  assert(params.sync_word == 0x34U);
+}
+
+void test_frame_roundtrip_and_crc() {
+  const core::lora::Frame frame{
+      0U,  // Version 0 means: use the supported default version.
+      core::lora::FrameType::Ping,
+      std::vector<std::uint8_t>{0x10U, 0x20U, 0x30U},
+  };
+
+  const auto encoded = core::lora::encode_frame(frame);
+  assert(!encoded.empty());
+
+  const auto decoded = core::lora::decode_frame(encoded);
+  assert(decoded.status == core::lora::FrameDecodeStatus::Ok);
+  assert(decoded.frame.version == 1U);
+  assert(decoded.frame.type == core::lora::FrameType::Ping);
+  assert(decoded.frame.payload.size() == 3U);
+  assert(decoded.frame.payload[0] == 0x10U);
+  assert(decoded.frame.payload[1] == 0x20U);
+  assert(decoded.frame.payload[2] == 0x30U);
+
+  auto corrupted = encoded;
+  corrupted.back() ^= 0xFFU;
+  const auto corrupted_result = core::lora::decode_frame(corrupted);
+  assert(corrupted_result.status == core::lora::FrameDecodeStatus::CrcMismatch);
+}
+
+class NullLogger final : public core::ports::ILogger {
+ public:
+  void info(const char*, const char*) override {}
+  void warn(const char*, const char*) override {}
+  void error(const char*, const char*) override {}
+};
+
+class CapturingRadio final : public core::ports::IRadio {
+ public:
+  bool configured = false;
+  core::lora::RadioParameters last_parameters{
+      core::lora::Region::EU868, 0U, 0U, 0U, 0U, 0, 0U};
+  std::vector<std::uint8_t> last_sent;
+  std::vector<std::uint8_t> next_receive;
+
+  bool configure(const core::lora::RadioParameters& parameters) override {
+    configured = true;
+    last_parameters = parameters;
+    return true;
+  }
+
+  bool send(const std::vector<std::uint8_t>& bytes) override {
+    last_sent = bytes;
+    return true;
+  }
+
+  bool receive(std::vector<std::uint8_t>& out_bytes) override {
+    if (next_receive.empty()) {
+      return false;
+    }
+    out_bytes = next_receive;
+    next_receive.clear();
+    return true;
+  }
+};
+
+void test_p2p_service_use_case() {
+  CapturingRadio radio;
+  NullLogger logger;
+  core::app::LoRaP2PService service(radio, logger);
+
+  const auto params = core::lora::eu868_default_radio_parameters();
+  const bool init_ok = service.initialize(params);
+  assert(init_ok);
+  assert(radio.configured);
+  assert(radio.last_parameters.region == core::lora::Region::EU868);
+
+  const bool send_ok = service.send_ping({0xAAU, 0xBBU});
+  assert(send_ok);
+  assert(!radio.last_sent.empty());
+
+  const auto decoded_sent = core::lora::decode_frame(radio.last_sent);
+  assert(decoded_sent.status == core::lora::FrameDecodeStatus::Ok);
+  assert(decoded_sent.frame.type == core::lora::FrameType::Ping);
+  assert(decoded_sent.frame.payload.size() == 2U);
+
+  radio.next_receive = radio.last_sent;
+  const auto receive_result = service.receive_once();
+  assert(receive_result.status == core::lora::FrameDecodeStatus::Ok);
+}
+
+}  // namespace
+
+int main() {
+  test_eu868_defaults();
+  test_frame_roundtrip_and_crc();
+  test_p2p_service_use_case();
+
+  std::cout << "MVP host-side tests: OK\n";
+  return 0;
+}

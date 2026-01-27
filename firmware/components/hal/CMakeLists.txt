@@ -1,0 +1,16 @@
+idf_component_register(
+  SRCS
+    "src/clock_stub.cpp"
+    "src/esp_clock.cpp"
+    "src/esp_logger.cpp"
+    "src/esp_gpio_pin.cpp"
+    "src/esp_spi_bus.cpp"
+    "src/gpio_pin_stub.cpp"
+    "src/spi_bus_stub.cpp"
+  INCLUDE_DIRS
+    "include"
+  REQUIRES
+    core
+    driver
+    freertos
+)
