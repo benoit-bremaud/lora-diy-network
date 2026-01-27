@@ -21,6 +21,103 @@ constexpr std::uint32_t k_loop_step_ms = 50U;
 constexpr std::uint32_t k_tx_period_ms = 5'000U;
 constexpr std::size_t k_max_logged_payload_bytes = 16U;
 
+const char* spi_host_to_string(spi_host_device_t host) {
+  switch (host) {
+    case SPI2_HOST:
+      return "SPI2_HOST";
+    case SPI3_HOST:
+      return "SPI3_HOST";
+    default:
+      return "SPI_HOST_UNKNOWN";
+  }
+}
+
+const char* dma_channel_to_string(spi_dma_chan_t channel) {
+  switch (channel) {
+    case SPI_DMA_DISABLED:
+      return "disabled";
+    case SPI_DMA_CH_AUTO:
+      return "auto";
+    default:
+      return "unknown";
+  }
+}
+
+const char* pull_mode_to_string(gpio_pull_mode_t mode) {
+  switch (mode) {
+    case GPIO_FLOATING:
+      return "floating";
+    case GPIO_PULLUP_ONLY:
+      return "pullup";
+    case GPIO_PULLDOWN_ONLY:
+      return "pulldown";
+    default:
+      return "unknown";
+  }
+}
+
+const char* interrupt_type_to_string(gpio_int_type_t type) {
+  switch (type) {
+    case GPIO_INTR_POSEDGE:
+      return "rising";
+    case GPIO_INTR_NEGEDGE:
+      return "falling";
+    case GPIO_INTR_ANYEDGE:
+      return "any";
+    default:
+      return "unknown";
+  }
+}
+
+std::string format_spi_config(const PlatformPinsConfig& pins) {
+  std::array<char, 192> buffer{};
+  const int written = std::snprintf(
+      buffer.data(),
+      buffer.size(),
+      "SPI host=%s mosi=%d miso=%d sclk=%d cs=%d clk=%dHz mode=%d dma=%s max=%d",
+      spi_host_to_string(pins.spi_host),
+      pins.spi_mosi_pin,
+      pins.spi_miso_pin,
+      pins.spi_sclk_pin,
+      pins.spi_cs_pin,
+      pins.spi_clock_hz,
+      pins.spi_mode,
+      dma_channel_to_string(pins.spi_dma_channel),
+      pins.spi_max_transfer_sz);
+  if (written <= 0) {
+    return "SPI config=<format_error>";
+  }
+  const std::size_t length =
+      static_cast<std::size_t>(written) < buffer.size()
+          ? static_cast<std::size_t>(written)
+          : buffer.size() - 1U;
+  return std::string(buffer.data(), length);
+}
+
+std::string format_gpio_config(const PlatformPinsConfig& pins) {
+  std::array<char, 192> buffer{};
+  const int written = std::snprintf(
+      buffer.data(),
+      buffer.size(),
+      "GPIO reset=%d dio0=%d dio0_pull=%s dio0_irq=%s dio1=%d (%s) dio2=%d (%s)",
+      static_cast<int>(pins.reset_pin),
+      static_cast<int>(pins.dio0_pin),
+      pull_mode_to_string(pins.dio0_pull_mode),
+      interrupt_type_to_string(pins.dio0_interrupt_type),
+      static_cast<int>(pins.dio1_pin),
+      pins.dio1_enabled ? "enabled" : "disabled",
+      static_cast<int>(pins.dio2_pin),
+      pins.dio2_enabled ? "enabled" : "disabled");
+  if (written <= 0) {
+    return "GPIO config=<format_error>";
+  }
+  const std::size_t length =
+      static_cast<std::size_t>(written) < buffer.size()
+          ? static_cast<std::size_t>(written)
+          : buffer.size() - 1U;
+  return std::string(buffer.data(), length);
+}
+
 const char* frame_type_to_string(core::lora::FrameType type) {
   switch (type) {
     case core::lora::FrameType::Ping:
@@ -70,6 +167,8 @@ extern "C" void app_main(void) {
   hal::EspClock clock;
 
   const PlatformPinsConfig pins = mvp_platform_pins_config();
+  const std::string spi_config_line = format_spi_config(pins);
+  const std::string gpio_config_line = format_gpio_config(pins);
 
   const hal::EspSpiBusConfig spi_config{
       pins.spi_host,
@@ -99,7 +198,12 @@ extern "C" void app_main(void) {
   radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);
   core::app::LoRaP2PService service(radio, logger);
 
-  logger.info("MAIN", "LoRa MVP boot (EU868 default profile, SX1276 shell)");
+  logger.info("MAIN", "LoRa MVP boot (SX1276 shell)");
+  const std::string profile_line =
+      std::string("profile=") + mvp_profile_name();
+  logger.info("CFG", profile_line.c_str());
+  logger.info("CFG", spi_config_line.c_str());
+  logger.info("CFG", gpio_config_line.c_str());
 
   const auto parameters = mvp_radio_parameters_config();
   if (!service.initialize(parameters)) {

@@ -7,3 +7,5 @@
 // entry point.
 core::lora::RadioParameters mvp_radio_parameters_config();
 
+// Returns the currently selected profile name for logging purposes.
+const char* mvp_profile_name();

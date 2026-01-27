@@ -46,3 +46,13 @@ core::lora::RadioParameters mvp_radio_parameters_config() {
       static_cast<std::uint8_t>(CONFIG_LORA_SYNC_WORD),
   };
 }
+
+const char* mvp_profile_name() {
+#if CONFIG_LORA_PROFILE_LORAWAN_EU868
+  return "LoRaWAN EU868 baseline";
+#elif CONFIG_LORA_PROFILE_CUSTOM
+  return "Custom";
+#else
+  return "SX1276 default wiring (EU868)";
+#endif
+}
