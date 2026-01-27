@@ -2,8 +2,8 @@
 
 namespace hal {
 
-bool GpioInterruptPinStub::register_rising_edge_isr(GpioIsrCallback callback,
-                                                    void* context) {
+bool GpioInterruptPinStub::register_isr(GpioIsrCallback callback,
+                                        void* context) {
   callback_ = callback;
   context_ = context;
   return callback_ != nullptr;
@@ -16,4 +16,3 @@ void GpioInterruptPinStub::trigger_rising_edge() {
 }
 
 }  // namespace hal
-

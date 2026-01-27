@@ -7,8 +7,7 @@ namespace hal {
 // Deterministic interrupt-capable GPIO stub for early MVP wiring.
 class GpioInterruptPinStub final : public IGpioInterruptPin {
  public:
-  bool register_rising_edge_isr(GpioIsrCallback callback,
-                                void* context) override;
+  bool register_isr(GpioIsrCallback callback, void* context) override;
 
   void trigger_rising_edge();
 
@@ -18,4 +17,3 @@ class GpioInterruptPinStub final : public IGpioInterruptPin {
 };
 
 }  // namespace hal
-

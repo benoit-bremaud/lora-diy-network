@@ -19,8 +19,13 @@ struct PlatformPinsConfig {
   gpio_num_t reset_pin;
   gpio_num_t dio0_pin;
   gpio_pull_mode_t dio0_pull_mode;
+  gpio_int_type_t dio0_interrupt_type;
+
+  bool dio1_enabled;
+  gpio_num_t dio1_pin;
+  bool dio2_enabled;
+  gpio_num_t dio2_pin;
 };
 
 // MVP reference mapping (ESP32-S3 SPI2 + SX1276 on EU868).
 PlatformPinsConfig mvp_platform_pins_config();
-

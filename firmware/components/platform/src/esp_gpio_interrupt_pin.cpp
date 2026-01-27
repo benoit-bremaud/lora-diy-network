@@ -15,15 +15,15 @@ bool isr_service_ready() {
 }  // namespace
 
 EspGpioInterruptPin::EspGpioInterruptPin(const EspGpioInterruptPinConfig& config)
-    : pin_(config.pin) {
+    : pin_(config.pin), interrupt_type_(config.interrupt_type) {
   gpio_reset_pin(pin_);
   gpio_set_direction(pin_, GPIO_MODE_INPUT);
   gpio_set_pull_mode(pin_, config.pull_mode);
   gpio_set_intr_type(pin_, GPIO_INTR_DISABLE);
 }
 
-bool EspGpioInterruptPin::register_rising_edge_isr(GpioIsrCallback callback,
-                                                   void* context) {
+bool EspGpioInterruptPin::register_isr(GpioIsrCallback callback,
+                                       void* context) {
   callback_ = callback;
   context_ = context;
 
@@ -34,7 +34,7 @@ bool EspGpioInterruptPin::register_rising_edge_isr(GpioIsrCallback callback,
     return false;
   }
 
-  gpio_set_intr_type(pin_, GPIO_INTR_POSEDGE);
+  gpio_set_intr_type(pin_, interrupt_type_);
   const esp_err_t err = gpio_isr_handler_add(pin_, &EspGpioInterruptPin::isr_handler,
                                              this);
   return err == ESP_OK;

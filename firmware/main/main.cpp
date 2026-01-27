@@ -93,6 +93,7 @@ extern "C" void app_main(void) {
   const hal::EspGpioInterruptPinConfig dio0_config{
       pins.dio0_pin,
       pins.dio0_pull_mode,
+      pins.dio0_interrupt_type,
   };
   hal::EspGpioInterruptPin dio0_pin(dio0_config);
   radio::Sx1276Radio radio(spi_bus, reset_pin, dio0_pin, clock);

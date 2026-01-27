@@ -138,8 +138,7 @@ bool Sx1276Radio::configure(const core::lora::RadioParameters& parameters) {
   }
 
   dio0_registered_ =
-      dio0_pin_.register_rising_edge_isr(&Sx1276Radio::dio0_isr_trampoline,
-                                         this);
+      dio0_pin_.register_isr(&Sx1276Radio::dio0_isr_trampoline, this);
   if (!dio0_registered_) {
     configured_ = false;
     return false;

@@ -9,9 +9,7 @@ class IGpioInterruptPin {
  public:
   virtual ~IGpioInterruptPin() = default;
 
-  virtual bool register_rising_edge_isr(GpioIsrCallback callback,
-                                        void* context) = 0;
+  virtual bool register_isr(GpioIsrCallback callback, void* context) = 0;
 };
 
 }  // namespace hal
-

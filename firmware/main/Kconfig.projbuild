@@ -99,6 +99,23 @@ config LORA_DIO0_PIN
     help
         GPIO used for the SX1276 DIO0 interrupt pin.
 
+choice LORA_DIO0_IRQ_EDGE
+    prompt "DIO0 interrupt edge"
+    default LORA_DIO0_IRQ_RISING
+    help
+        Rising edge is the typical SX1276 DIO0 behavior.
+
+config LORA_DIO0_IRQ_RISING
+    bool "Rising edge"
+
+config LORA_DIO0_IRQ_FALLING
+    bool "Falling edge"
+
+config LORA_DIO0_IRQ_ANY
+    bool "Any edge"
+
+endchoice
+
 choice LORA_DIO0_PULL_MODE
     prompt "DIO0 pull mode"
     default LORA_DIO0_PULL_FLOATING
@@ -115,6 +132,34 @@ config LORA_DIO0_PULL_DOWN
     bool "Pull-down"
 
 endchoice
+
+config LORA_DIO1_ENABLED
+    bool "Enable DIO1 wiring"
+    default n
+    help
+        Enable this only if DIO1 is connected on your module.
+
+config LORA_DIO1_PIN
+    int "SX1276 DIO1 GPIO"
+    default 26
+    range 0 48
+    depends on LORA_DIO1_ENABLED
+    help
+        GPIO used for the SX1276 DIO1 interrupt pin.
+
+config LORA_DIO2_ENABLED
+    bool "Enable DIO2 wiring"
+    default n
+    help
+        Enable this only if DIO2 is connected on your module.
+
+config LORA_DIO2_PIN
+    int "SX1276 DIO2 GPIO"
+    default 27
+    range 0 48
+    depends on LORA_DIO2_ENABLED
+    help
+        GPIO used for the SX1276 DIO2 interrupt pin.
 
 endmenu
 
