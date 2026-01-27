@@ -44,7 +44,7 @@ Then go to:
 Choose `SX1276 default wiring (EU868)` for a safe baseline.
 Choose `LoRaWAN (EU868) baseline` for LoRaWAN-friendly defaults (still P2P; no LoRaWAN stack yet).
 Choose `Custom` to reveal the settings below.
-1. `LoRa Logging` (enable radio trace logs and tune payload preview length)
+1. `LoRa Logging` (enable radio trace logs, RX metrics, and tune payload preview length)
 1. `LoRa Wiring (Pins)` (for MOSI/MISO/SCLK/CS/RESET/DIO0 + optional DIO1/DIO2 + DIO0 IRQ edge)
 1. `LoRa SPI Bus` (for clock/mode/DMA/transfer size)
 1. `Custom profile parameters` (bandwidth + coding rate use fixed SX1276-supported choices)

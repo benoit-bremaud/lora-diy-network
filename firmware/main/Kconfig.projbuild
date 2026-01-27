@@ -37,6 +37,12 @@ config LORA_TRACE_MAX_PREVIEW_BYTES
     help
         0 disables payload previews; lengths still log.
 
+config LORA_LOG_RX_METRICS
+    bool "Log RX RSSI/SNR metrics"
+    default y
+    help
+        Logs RSSI/SNR for decoded frames when available.
+
 endmenu
 
 if LORA_PROFILE_CUSTOM

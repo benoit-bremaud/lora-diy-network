@@ -325,8 +325,12 @@ extern "C" void app_main(void) {
   const std::string trace_line =
       std::string("trace=") + (CONFIG_LORA_TRACE_RADIO ? "on" : "off") +
       " preview=" + std::to_string(CONFIG_LORA_TRACE_MAX_PREVIEW_BYTES);
+  const std::string metrics_cfg_line =
+      std::string("rx_metrics=") +
+      (CONFIG_LORA_LOG_RX_METRICS ? "on" : "off");
   logger.info("CFG", profile_line.c_str());
   logger.info("CFG", trace_line.c_str());
+  logger.info("CFG", metrics_cfg_line.c_str());
   logger.info("CFG", spi_config_line.c_str());
   logger.info("CFG", gpio_config_line.c_str());
 
@@ -343,8 +347,8 @@ extern "C" void app_main(void) {
   logger.info("CFG", idf_line.c_str());
   const std::string summary_line =
       std::string("SUMMARY=") + build_line + " | " + profile_line + " | " +
-      trace_line + " | " + stats_line + " | " + radio_config_line + " | " +
-      spi_config_line + " | " + gpio_config_line;
+      trace_line + " | " + metrics_cfg_line + " | " + stats_line + " | " +
+      radio_config_line + " | " + spi_config_line + " | " + gpio_config_line;
   logger.info("CFG", summary_line.c_str());
   if (!service.initialize(parameters)) {
     const auto error = radio.last_error();
@@ -391,9 +395,11 @@ extern "C" void app_main(void) {
       logger.info("RX", "Frame decoded successfully");
       logger.info("RX", frame_type_to_string(receive_result.frame.type));
       logger.info("RX", payload_hex.c_str());
+#if CONFIG_LORA_LOG_RX_METRICS
       const auto metrics = radio.last_rx_metrics();
       const std::string metrics_line = format_rx_metrics(metrics);
       logger.info("RX", metrics_line.c_str());
+#endif
     }
 
     if (elapsed_since_tx_ms >= k_tx_period_ms) {
