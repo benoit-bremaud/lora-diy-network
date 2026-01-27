@@ -108,12 +108,34 @@ config LORA_SPREADING_FACTOR
     help
         Valid spreading factors depend on the radio and regulatory limits.
 
-config LORA_CODING_RATE_DENOMINATOR
-    int "LoRa coding rate denominator (CR = 4/x)"
-    default 5
-    range 5 8
+choice LORA_CODING_RATE
+    prompt "LoRa coding rate (CR = 4/x)"
+    default LORA_CR_4_5
     help
-        CR = 4/5 is the common MVP default.
+        Select a supported SX1276 coding rate.
+
+config LORA_CR_4_5
+    bool "4/5"
+
+config LORA_CR_4_6
+    bool "4/6"
+
+config LORA_CR_4_7
+    bool "4/7"
+
+config LORA_CR_4_8
+    bool "4/8"
+
+endchoice
+
+config LORA_CODING_RATE_DENOMINATOR
+    int
+    default 5 if LORA_CR_4_5
+    default 6 if LORA_CR_4_6
+    default 7 if LORA_CR_4_7
+    default 8 if LORA_CR_4_8
+    help
+        Internal mapping for the selected coding rate.
 
 config LORA_TX_POWER_DBM
     int "LoRa TX power in dBm"
