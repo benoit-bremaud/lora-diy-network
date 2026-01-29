@@ -1,7 +1,7 @@
 # Repository Audit Report — LoRa DIY Network
 
 Status: Draft  
-Last updated: 2026-01-27  
+Last updated: 2026-01-29  
 Scope: Full repository review (docs, architecture, build, tests, MVP readiness)
 
 ## 1. Executive Summary
@@ -14,11 +14,10 @@ radio diagnostics).
 
 Main gaps are functional, not architectural:
 
-- The SX1276 driver currently ignores configured bandwidth and coding rate,
-  which can cause runtime behavior to diverge from logged parameters.
-- CI does not run host-side tests yet (only firmware build).
-- Some documentation still mentions “Phase 1/Phase 2”, which conflicts with
-  the MVP-only positioning.
+- Region remains fixed to EU868 in the composition root; it is not selectable.
+- README still mentions “Phase 1/Phase 2”, which conflicts with the MVP-only
+  positioning.
+- No captured evidence of a two-device RF exchange exists yet.
 
 ## 2. Repository Overview
 
@@ -57,17 +56,15 @@ Met:
 - Boot and configuration logs.
 - Framed payloads with version/type/length/CRC.
 - Host-side tests for framing and SX1276 driver logic.
-- Configurable radio parameters via `menuconfig`.
+- Configurable radio parameters via `menuconfig` with validated BW/CR choices.
 - EU868 default profile and LoRaWAN-style baseline profile (still P2P).
+- Bandwidth and coding rate are now applied in the SX1276 modem config.
+- RX metrics (RSSI/SNR) are captured and logged.
 
 Gaps:
 
-- **Bandwidth and coding rate are not applied in hardware.**
-  `Sx1276Radio::configure_modem()` currently hard-codes 125 kHz and 4/5
-  regardless of configuration. Logs can become misleading if parameters are
-  changed via `menuconfig`.
-- **Frame-level RX metadata** (RSSI/SNR) is not logged yet.
 - **Region is fixed** to EU868 in `radio_config.cpp` (not selectable).
+- **RF evidence is missing**: no captured two-device logs yet.
 
 ## 5. Observability
 
@@ -77,11 +74,12 @@ Strengths:
 - Radio trace logs on configure/tx/rx with optional hex preview.
 - P2P stats counters (tx_ok/tx_fail/rx_ok/rx_fail).
 - SX1276 diagnostics snapshot (version/op_mode/irq) at boot.
+- RX metrics logging (RSSI/SNR) with a menuconfig toggle.
 
 Recommended additions:
 
-- RSSI/SNR logs for received frames (SX1276 registers).
-- Optional log of hardware-applied modem settings (BW/CR/SF) once mapped.
+- Log a short RF test result summary once a two-device exchange is performed.
+- Optional log of hardware-applied modem settings (BW/CR/SF) per boot.
 
 ## 6. Testing & CI
 
@@ -89,11 +87,11 @@ Current state:
 
 - Host tests exist and are meaningful.
 - CI builds firmware in ESP-IDF container.
-- CI does not run host-side tests.
+- CI runs host-side tests before the firmware build.
 
 Recommendations:
 
-- Add a CI step to run `./tools/run-host-tests.sh`.
+- Keep CI host tests mandatory.
 - Consider a minimal on-target smoke test script for future automation.
 
 ## 7. Documentation Quality
@@ -113,12 +111,11 @@ Gaps / inconsistencies:
 
 High impact:
 
-- Configuration mismatch: Changing BW/CR via `menuconfig` does not affect
-  the radio hardware today, risking confusion during RF tests.
+- Missing real RF evidence can block MVP acceptance.
 
 Medium impact:
 
-- Lack of automated host tests in CI reduces early detection of regressions.
+- Region fixed to EU868 may block non-EU test setups.
 
 Low impact:
 
@@ -128,17 +125,16 @@ Low impact:
 
 P0 (Fix now):
 
-- Implement BW/CR mapping in `Sx1276Radio::configure_modem()` or explicitly
-  reject unsupported values with a clear log/return value.
+- Execute the two-device RF exchange and capture logs as MVP evidence.
 
 P1 (Next):
 
-- Add CI step to run host tests (`./tools/run-host-tests.sh`).
-- Add region selection or a clear “EU868 fixed” constraint in config/logs.
+- Add region selection (or explicitly document EU868 as fixed for MVP).
+- Remove Phase wording from `README.md` to align with MVP-only docs.
 
 P2 (Later):
 
-- Add RSSI/SNR extraction and logging.
+- Add optional log of hardware-applied modem config values (BW/CR/SF).
 - Consider splitting `hal` interfaces into a small shared component.
 
 ## 10. Final Assessment
