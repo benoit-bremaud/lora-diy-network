@@ -89,7 +89,16 @@ The MVP demo is considered successful when:
 1. Device B receives and parses the frame.
 1. Logs provide enough information to confirm the exchange.
 
-## 6. Wiring Notes (To Be Made Explicit in Code + Docs)
+## 6. MVP Evidence Capture (Required)
+
+Use `docs/MVP_EVIDENCE.md` to capture the two-device RF proof:
+
+1. Fill the hardware inventory.
+1. Record the exact firmware configuration.
+1. Paste short log excerpts showing TX and RX.
+1. Check the evidence checklist.
+
+## 7. Wiring Notes (To Be Made Explicit in Code + Docs)
 
 Pin mappings and board-specific wiring must be:
 

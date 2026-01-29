@@ -7,6 +7,7 @@ This document defines how we will decide that the MVP is truly “done.”
 
 For MVP scope, see `docs/MVP_SPEC.md`. For architecture rules, see
 `docs/ARCHITECTURE.md` and `docs/PROJECT_REPORT.md`.
+For evidence capture, see `docs/MVP_EVIDENCE.md`.
 
 ## 1. Acceptance Criteria (All Must Pass)
 
@@ -15,6 +16,7 @@ For MVP scope, see `docs/MVP_SPEC.md`. For architecture rules, see
 1. Two devices exchange at least one valid framed packet.
 1. The receiver parses the frame and logs its fields.
 1. Radio configuration is logged at boot (or during startup).
+1. Evidence logs are captured in `docs/MVP_EVIDENCE.md`.
 
 ### 1.2 Architectural acceptance
 
@@ -69,4 +71,3 @@ To claim the MVP is done, capture the following evidence:
 1. CI build proof (green build).
 1. Host-side test output or a short summary of assertions.
 1. A short log excerpt showing a valid receive and parse on device B.
-
